@@ -45,9 +45,9 @@ function mapRow(raw){
  const pos=String(raw.Position||'').trim().toUpperCase();
  const foot=String(raw.Foot||'').toLowerCase()==='left'?'L':String(raw.Foot||'').toLowerCase()==='right'?'R':'';
  const skills=String(raw.Skills||'').split('|').map(x=>x.trim()).filter(Boolean);
- const attributeKeys=['Off.Aware','Ball Control','Dribbling','Tight Poss','Low Pass','Lofted Pass','Finishing','Heading','Set Piece','Curl','Def.Aware','Tackling','Aggression','Def.Engage','Phys. Balance','Stamina','Goalkeeping','GK Catching','GK Reflexes','GK Parrying','GK Reach','Speed','Acceleration','Kick Power','Jumping','Phys.','Balance','Stamina'];
+ const attributeKeys=['Off.Aware','Ball Control','Dribbling','Tight Poss','Low Pass','Lofted Pass','Finishing','Heading','Set Piece','Curl','Def.Aware','Tackling','Aggression','Def.Engage','Stamina','Goalkeeping','GK Catching','GK Reflexes','GK Parrying','GK Reach','Speed','Acceleration','Kick Power','Jumping','Phys.','Balance','Stamina'];
  const attributes={};attributeKeys.forEach(k=>{attributes[k]=clean(raw[k])});
- const statMap={'oa':'Off.Aware','bc':'Ball Control','dr':'Dribbling','tp':'Tight Poss','lp':'Low Pass','fp':'Lofted Pass','fi':'Finishing','he':'Heading','sp':'Speed','ac':'Acceleration','kp':'Kick Power','ju':'Jumping','ba':'Balance','da':'Def.Aware','de':'Def.Engage','ta':'Tackling','ag':'Aggression','g2':'GK Catching','g4':'GK Reflexes','g5':'GK Reach'};
+ const statMap={'oa':'Off.Aware','bc':'Ball Control','dr':'Dribbling','tp':'Tight Poss','lp':'Low Pass','fp':'Lofted Pass','fi':'Finishing','he':'Heading','sp':'Speed','ac':'Acceleration','kp':'Kick Power','ju':'Jumping','ba':'Phys. Balance','da':'Def.Aware','de':'Def.Engage','ta':'Tackling','ag':'Aggression','g2':'GK Catching','g4':'GK Reflexes','g5':'GK Reach'};
  const detailStats={};Object.keys(statMap).forEach(k=>{detailStats['a_'+k]=clean(raw[statMap[k]])});
  const bodyKeys=['Neck Length','Neck Size','Shoulder Height','Shoulder Width','Chest','Waist','Arm Size','Arm Length','Thigh Size','Calf Size','Leg Length','Head Length','Head Width','Head Depth','Leg Length Based Height','Leg Coverage Radius','Arm Coverage Radius','Torso Collision','Jumping Height'];
  const body={};bodyKeys.forEach(k=>{body[k]=clean(raw[k])});
