@@ -14,7 +14,7 @@
 :root{
   --black:#05070d;--navy:#0a1226;--navy2:#111d3a;--line:#1f2d52;
   --gold:#d4af37;--gold2:#f3d77a;--text:#e8ecf6;--mute:#8d9ab8;
-  --epic:#9b5cff;--bt:#d4af37;--st:#2f8bff;--potw:#cfd8e6;--feat:#27c28a;--std:#b08d6a;
+  --epic:#9b5cff;--bt:#d4af37;--st:#2f8bff;--potw:#cfd8e6;--feat:#27c28a;--std:#b08d6a;--highlight:#ff5d8f;
   --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
@@ -78,7 +78,7 @@ nav a:hover,nav a.on{color:var(--gold2);background:var(--navy)}
   background:linear-gradient(160deg,color-mix(in srgb,var(--c) 38%,#0a1226),#070b16 70%);
   border:2px solid var(--c);box-shadow:0 0 0 1px #000,0 14px 34px color-mix(in srgb,var(--c) 22%,transparent);display:flex;flex-direction:column;cursor:pointer;text-align:left;transition:transform .2s}
 .pc:hover{transform:translateY(-4px)}
-.pc.epic{--c:var(--epic)}.pc.bt{--c:var(--bt)}.pc.st{--c:var(--st)}.pc.potw{--c:var(--potw)}.pc.feat{--c:var(--feat)}.pc.std{--c:var(--std)}
+.pc.epic{--c:var(--epic)}.pc.bt{--c:var(--bt)}.pc.st{--c:var(--st)}.pc.potw{--c:var(--potw)}.pc.feat{--c:var(--feat)}.pc.std{--c:var(--std)}.pc.highlight{--c:var(--highlight)}
 .pc .top{display:flex;justify-content:space-between;font-family:var(--display)}
 .pc .ovr{font-size:38px;font-weight:800;line-height:.9}
 .pc .pos{font-size:15px;font-weight:600;color:var(--c)}
@@ -320,6 +320,7 @@ var TYPES = {
   st:{n:"Show Time",c:"st",d:"Cards tied to recent form"},
   potw:{n:"POTW",c:"potw",d:"Player of the Week"},
   feat:{n:"Featured",c:"feat",d:"Event and campaign cards"},
+  highlight:{n:"Highlight",c:"highlight",d:"Highlight cards"},
   std:{n:"Standard",c:"std",d:"Regular base cards"}
 };
 /* DEMO DATASET: every player below is fictional and is NOT official Konami data.
@@ -387,11 +388,12 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&am
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.k);toast.k=setTimeout(function(){t.classList.remove("show")},2200)}
 function card(p){
   var T=TYPES[p.type];
-  return '<button class="pc '+T.c+'" data-id="'+p.id+'" aria-label="'+esc(p.name)+', '+T.n+' card, rating '+p.ovr+'">'+
-    (p.demo?'<span class="demo">DEMO</span>':'')+'<div class="top"><div><div class="ovr">'+p.ovr+'</div><div class="pos">'+p.pos+'</div></div></div>'+
+  var rating=p.ovr==null||p.ovr===''?'—':p.ovr,hasSummary=['pac','sho','pas'].every(function(k){return p[k]!=null&&p[k]!==''});
+  return '<button class="pc '+T.c+'" data-id="'+p.id+'" aria-label="'+esc(p.name)+', '+T.n+' card, rating '+rating+'">'+
+    (p.demo?'<span class="demo">DEMO</span>':'')+'<div class="top"><div><div class="ovr">'+rating+'</div><div class="pos">'+p.pos+'</div></div></div>'+
     '<div class="fig">'+(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy">':SIL)+'</div>'+
     '<div class="nm">'+esc(p.name)+'</div><div class="tp">'+T.n+'</div>'+
-    '<div class="mini"><span><b>'+p.pac+'</b>PAC</span><span><b>'+p.sho+'</b>SHO</span><span><b>'+p.pas+'</b>PAS</span></div></button>';
+    (hasSummary?'<div class="mini"><span><b>'+p.pac+'</b>PAC</span><span><b>'+p.sho+'</b>SHO</span><span><b>'+p.pas+'</b>PAS</span></div>':'<div class="mini"><span><b>—</b>Stats pending</span></div>')+'</button>';
 }
 
 /* ---------- Render ---------- */
@@ -488,7 +490,7 @@ $("nav").addEventListener("click", function(e){
 });
 
 /* ---------- Player database ---------- */
-var POS = ["CF","LWF","RWF","AMF","CMF","DMF","CB","LB","RB","GK"];
+var POS = ["CF","SS","LWF","LMF","RWF","RMF","AMF","CMF","DMF","CB","LB","RB","GK"];
 var SORTS = {"ovr-d":"Rating: high to low","ovr-a":"Rating: low to high","name-a":"Name: A to Z","name-d":"Name: Z to A"};
 var DEF = {q:"",type:"all",pos:"all",club:"all",nat:"all",sort:"ovr-d"};
 var F = Object.assign({}, DEF);
@@ -516,12 +518,12 @@ function renderDB(){
 function openProfile(id){
   var p=DB.filter(function(x){return String(x.id)===String(id)})[0]; if(!p)return;
   var T=TYPES[p.type];
-  var bars=[["PAC",p.pac],["SHO",p.sho],["PAS",p.pas],["DRI",p.dri],["DEF",p.def],["PHY",p.phy]].map(function(b){return '<div class="bar2"><span>'+b[0]+'</span><i><u style="width:'+b[1]+'%"></u></i><b>'+b[1]+'</b></div>'}).join("");
+  var bars=[["PAC",p.pac],["SHO",p.sho],["PAS",p.pas],["DRI",p.dri],["DEF",p.def],["PHY",p.phy]].map(function(b){var v=b[1]==null?'—':b[1];return '<div class="bar2"><span>'+b[0]+'</span><i><u style="width:'+(b[1]==null?0:b[1])+'%"></u></i><b>'+v+'</b></div>'}).join("");
   $("prof").style.setProperty("--c","var(--"+p.type+")");
   $("prof").innerHTML='<button class="x" id="px" aria-label="Close profile">✕</button><div class="pgrid"><div>'+card(p)+'</div><div>'+
     '<span class="sample">'+(p.demo?'Demo data · not official Konami data':liveLabel)+'</span><h2 style="margin-top:10px;font-size:38px">'+esc(p.name)+'</h2>'+
     '<p style="color:var(--mute);margin:4px 0">'+T.n+' card · '+p.pos+' · '+esc(p.club)+'</p>'+
-    '<div class="info"><div><small>Overall</small>'+p.ovr+'</div><div><small>Nationality</small>'+esc(p.nat)+'</div><div><small>Age</small>'+p.age+'</div><div><small>Height</small>'+p.height+' cm</div><div><small>Preferred foot</small>'+(p.foot==="R"?"Right":"Left")+'</div><div><small>Weak foot accuracy</small>'+"★".repeat(p.weakFoot)+"☆".repeat(4-p.weakFoot)+'</div></div>'+
+    '<div class="info"><div><small>Overall</small>'+(p.ovr==null?'—':p.ovr)+'</div><div><small>Nationality</small>'+esc(p.nat||'—')+'</div><div><small>Age</small>'+(p.age==null?'—':p.age)+'</div><div><small>Height</small>'+(p.height==null?'—':p.height+' cm')+'</div><div><small>Preferred foot</small>'+(p.foot==="R"?"Right":p.foot==="L"?"Left":"—")+'</div><div><small>Weak foot accuracy</small>'+(p.weakFootAccuracy||p.weakFoot||'—')+'</div></div>'+
     '<h3>Stats</h3>'+bars+'<h3>Playing style</h3><span class="pill">'+esc(p.style)+'</span>'+
     '<button class="btn" data-cmp="'+p.id+'" style="margin:12px 8px 0 0">Compare</button><button class="btn" data-build="'+p.id+'" style="margin-top:12px">Open in Progression Builder</button><h3>Skills</h3>'+p.skills.map(function(k){return '<span class="pill">'+esc(k)+'</span>'}).join("")+'</div></div>';
   $("modal").classList.add("show"); document.body.style.overflow="hidden"; $("modal").scrollTop=0; $("px").focus();
@@ -551,7 +553,7 @@ var SCHEMA = {
 function ago(ms){var m=Math.max(1,Math.round((Date.now()-ms)/6e4));return m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'}
 function fromDoc(c,x,id){
   x.id=id;
-  if(c==='players'){if(!TYPES[x.type])x.type='std';x.skills=x.skills||[];x.demo=false;['ovr','pac','sho','pas','dri','def','phy','age','height'].forEach(function(k){x[k]=Number(x[k])||0});x.weakFoot=Math.min(4,Math.max(1,Number(x.weakFoot)||2));return x}
+  if(c==='players'){if(!TYPES[x.type])x.type='std';x.skills=x.skills||[];x.demo=false;['ovr','pac','sho','pas','dri','def','phy','age','height'].forEach(function(k){x[k]=x[k]==null||x[k]===''?null:(isFinite(Number(x[k]))?Number(x[k]):null)});if(x.weakFoot!=null)x.weakFoot=Math.min(4,Math.max(1,Number(x.weakFoot)||1));return x}
   if(c==='packs')return {id:id,n:x.n,d:x.d,at:new Date(x.releaseAt)};
   var ms=x.createdAt||Date.now();
   return c==='news'?{id:id,tag:x.tag,t:x.t,p:x.p,d:ago(ms),ms:ms}:{id:id,tag:x.tag,t:x.t,p:x.p,h:ago(ms),ms:ms};
@@ -734,7 +736,7 @@ function bCan(c){var l=B.lv[c];return l<B.cap&&bBase(bPlayer())[c]+l<99&&bRem()>
 function bEst(p){var s=0;BC.forEach(function(c){s+=bW(p,c[0])*B.lv[c[0]]});return p.ovr+Math.round(B.k*s)}
 function fillSel(){
   var q=$('bQ').value.trim().toLowerCase();
-  var l=DB.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return b.ovr-a.ovr});
+  var l=DB.filter(function(p){return p.ovr!=null&&['sho','pas','dri','def','pac','phy'].every(function(k){return p[k]!=null})&&(!q||p.name.toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return b.ovr-a.ovr});
   $('bSel').innerHTML=l.map(function(p){return `<option value='${esc(p.id)}'>${esc(p.name)} \u00b7 ${p.pos} \u00b7 ${TYPES[p.type].n} \u00b7 ${p.ovr}</option>`}).join('')||`<option value=''>No match</option>`;
   if(B.id!=null)$('bSel').value=String(B.id);
 }
@@ -773,6 +775,9 @@ function bRender(){
   var p=bPlayer();if(!p)return;
   var kc=$('bCode')?$('bCode').value:'',kn=$('bName')?$('bName').value:'';
   $('bCard').innerHTML=card(p);
+  if(['sho','pas','dri','def','pac','phy','ovr'].some(function(k){return p[k]==null})){
+    $('bMain').innerHTML="<p class='note'>Progression Builder is unavailable for this card because the source file does not provide the required summary ratings or overall rating. Original detailed attributes are available in Player Comparison.</p>";return;
+  }
   if(!PRI[p.pos]){$('bMain').innerHTML=`<p class='note'>Goalkeepers use separate GK categories that this version does not support yet. Choose an outfield player.</p>`;return}
   var b=bBase(p),r=bRem(),pr=PRI[p.pos],est=bEst(p);
   var rows=BC.map(function(c){
@@ -797,9 +802,10 @@ function bCmp(){
 }
 function bRefresh(){
   if(!$('bSel'))return;
-  if(!DB.length){B.id=null;fillSel();$('bCard').innerHTML='';$('bMain').innerHTML=`<p class='note'>No players are published yet.</p>`;return}
+  var eligible=DB.filter(function(p){return p.ovr!=null&&['sho','pas','dri','def','pac','phy'].every(function(k){return p[k]!=null})});
+  if(!eligible.length){B.id=null;fillSel();$('bCard').innerHTML='';$('bMain').innerHTML=`<p class='note'>No published players currently have the summary ratings required by this progression model. Detailed source stats can still be compared in Player Comparison.</p>`;return}
   fillSel();
-  if(!bPlayer()){var f=DB.slice().sort(function(a,b){return b.ovr-a.ovr}).filter(function(x){return PRI[x.pos]})[0]||DB[0];selectBuild(f.id,false);return}
+  if(!bPlayer()||bPlayer().ovr==null){var f=eligible.slice().sort(function(a,b){return b.ovr-a.ovr}).filter(function(x){return PRI[x.pos]})[0]||eligible[0];selectBuild(f.id,false);return}
   bRender();
 }
 function bInit(){
@@ -875,9 +881,10 @@ function cRender(){
   var a=cp('a'),b=cp('b'),el=$('cOut');
   if(!a||!b){el.innerHTML=`<p class='note'>Choose two players to compare.</p>`;return}
   $('cmpLabel').textContent=(a.demo||b.demo)?'Demo data \u00b7 not official Konami data':liveLabel;
-  var cats=[{n:'Overall rating',x:a.ovr,y:b.ovr}],miss=0,tot=0;
-  var info=cRow('Overall',a.ovr,b.ovr)+cTxt('Position',a.pos,b.pos)+cTxt('Card type',TYPES[a.type].n,TYPES[b.type].n)+cTxt('Club',a.club,b.club)+cTxt('Nationality',a.nat,b.nat)+cTxt('Age',a.age||'\u2014',b.age||'\u2014')+cTxt('Height',a.height?a.height+' cm':'\u2014',b.height?b.height+' cm':'\u2014')+cTxt('Preferred foot',a.foot==='L'?'Left':'Right',b.foot==='L'?'Left':'Right')+cRow('Weak foot accuracy (1-4)',a.weakFoot||null,b.weakFoot||null);
-  var sum=SUMM.map(function(s){var x=sv(a,s[0]),y=sv(b,s[0]);cats.push({n:s[1],x:x,y:y});return cRow(s[1],x,y)}).join('');
+  var hasOverall=a.ovr!=null&&b.ovr!=null,hasSummary=SUMM.some(function(s){return sv(a,s[0])!=null&&sv(b,s[0])!=null});
+  var cats=hasOverall?[{n:'Overall rating',x:a.ovr,y:b.ovr}]:[],miss=0,tot=0;
+  var info=(hasOverall?cRow('Overall',a.ovr,b.ovr):'')+cTxt('Position',a.pos,b.pos)+cTxt('Card type',TYPES[a.type].n,TYPES[b.type].n)+cTxt('Club',a.club,b.club)+cTxt('Nationality',a.nat,b.nat)+cTxt('Age',a.age==null?'—':a.age,b.age==null?'—':b.age)+cTxt('Height',a.height?a.height+' cm':'—',b.height?b.height+' cm':'—')+cTxt('Preferred foot',a.foot==='L'?'Left':a.foot==='R'?'Right':'—',b.foot==='L'?'Left':b.foot==='R'?'Right':'—')+cTxt('Weak foot accuracy',a.weakFootAccuracy||a.weakFoot||'—',b.weakFootAccuracy||b.weakFoot||'—');
+  var sum=SUMM.map(function(s){var x=sv(a,s[0]),y=sv(b,s[0]);if(x!=null||y!=null)cats.push({n:s[1],x:x,y:y});return cRow(s[1],x,y)}).join('');
   var groups=GRP.slice();if(a.pos==='GK'||b.pos==='GK')groups.push(['Goalkeeping',GKA.map(function(x){return x[0]})]);
   var det=groups.map(function(g){
     var xs=[],ys=[],h=g[1].map(function(k){var x=av(a,k),y=av(b,k);tot++;if(x==null||y==null)miss++;else{xs.push(x);ys.push(y)}return cRow(AL[k],x,y)}).join('');
@@ -901,7 +908,7 @@ function cRender(){
   el.innerHTML=`<div class='cmpgrid'>${card(a)}${card(b)}</div>
 <div class='cr' style='border:0'><div class='v win' style='font-size:20px'>${esc(a.name)}</div><div class='l'>vs</div><div class='v' style='font-size:20px;color:var(--st)'>${esc(b.name)}</div></div>
 ${info}
-<div class='cg'>Radar (summary stats)</div>${radar(a,b)}
+<div class='cg'>${hasSummary?'Radar (summary stats)':'Detailed source attributes · group averages'}</div>${hasSummary?radar(a,b):''}
 <p class='note' style='text-align:center'><b style='color:var(--gold)'>\u25cf</b> ${esc(a.name)} &nbsp; <b style='color:var(--st)'>\u25cf</b> ${esc(b.name)}</p>
 <div class='cg'>Summary stats</div>${sum}
 ${det}

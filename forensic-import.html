@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05070d"><title>MallueFoot · Forensic Lab Importer</title>
+<style>
+:root{color-scheme:dark;--bg:#05070d;--panel:#101b30;--line:#26385f;--gold:#d4af37;--txt:#e8ecf6;--muted:#9aa8c4;--green:#5bd6a0;--red:#ff8178}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,Arial;padding:20px}main{max-width:850px;margin:auto}h1{font-size:clamp(26px,5vw,38px);margin:0 0 6px}h1 b{color:var(--gold)}p{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px;margin:16px 0}.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}input,button{font:inherit}input[type=email],input[type=password],input[type=file]{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:#070d1a;color:var(--txt)}button{border:1px solid var(--gold);background:var(--gold);color:#090b10;border-radius:9px;padding:11px 16px;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:transparent;color:var(--gold)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.check{display:flex;gap:9px;align-items:center;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stats div{background:#080f20;border:1px solid var(--line);border-radius:10px;padding:12px}.stats strong{display:block;color:var(--gold);font-size:24px}.status{white-space:pre-wrap;color:var(--muted);margin-top:12px}.good{color:var(--green)}.bad{color:var(--red)}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--gold)}.hidden{display:none}.small{font-size:12px}.warn{border-left:3px solid var(--gold);padding-left:12px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body><main>
+<h1>Mallue<b>Foot</b> · XLSX Importer</h1>
+<p>Import player records from eFootball Forensic Lab Excel files into your Firebase database.</p>
+<section class="card" id="loginCard">
+<h2>Admin sign in</h2>
+<div class="field"><label for="email">Admin email</label><input id="email" type="email" autocomplete="username"></div>
+<div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+<button id="loginBtn">Sign in</button><p class="status" id="loginStatus"></p>
+</section>
+<section class="card hidden" id="workCard">
+<div class="row" style="justify-content:space-between"><h2>Import Excel file</h2><button class="secondary" id="logoutBtn">Sign out</button></div>
+<p class="warn">This importer uses PID as the permanent document ID. Re-importing the same PID updates that card instead of creating a duplicate. Existing publication status is preserved. No overall rating is invented; the original 69 source columns are saved.</p>
+<div class="field"><label for="file">Choose .xlsx file</label><input id="file" type="file" accept=".xlsx,.xls"></div>
+<label class="check"><input id="publishNew" type="checkbox"> Publish newly imported cards immediately</label>
+<div id="preview" class="hidden">
+<div class="stats"><div><strong id="total">0</strong><span>Rows read</span></div><div><strong id="valid">0</strong><span>Valid PIDs</span></div><div><strong id="invalid">0</strong><span>Invalid rows</span></div></div>
+<p id="fileInfo"></p><div class="tablewrap"><table><thead><tr><th>PID</th><th>Player</th><th>Card</th><th>Position</th><th>Club</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row" style="margin-top:16px"><button id="importBtn" disabled>Import valid players</button><button class="secondary" id="clearBtn">Clear file</button></div>
+</div><p class="status" id="status"></p>
+</section>
+</main>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
+import {getFirestore,doc,getDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
+const firebaseConfig={apiKey:'AIzaSyDCjz1dzLYV5ryq369aoN73jfBiEX7ZrI',authDomain:'malluefoot.firebaseapp.com',projectId:'malluefoot',storageBucket:'malluefoot.firebasestorage.app',messagingSenderId:'358978277501',appId:'1:358978277501:web:ca578bf0eabdaec7ede114'};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const ADMIN_UID='aYcQqH0N9GYyeFDK6CiWzpXYj0I2';
+const $=id=>document.getElementById(id);let parsed=[];
+const clean=v=>v===undefined||v===null||v===''||Number.isNaN(v)?null:(v instanceof Date?v.toISOString():typeof v==='number'&& !Number.isFinite(v)?null:v);
+function mapRow(raw){
+ const pid=String(raw.PID??'').trim();if(!/^\d+$/.test(pid))return {error:'Missing or invalid PID'};
+ const src={};Object.keys(raw).forEach(k=>{src[k]=clean(raw[k])});
+ const card=String(raw.CardType||'').trim();
+ const types={'Epic':'epic','Big Time':'bt','Show Time':'st','POTW':'potw','Player of the Week':'potw','Featured':'feat','Highlight':'highlight','Standard':'std'};
+ const pos=String(raw.Position||'').trim().toUpperCase();
+ const foot=String(raw.Foot||'').toLowerCase()==='left'?'L':String(raw.Foot||'').toLowerCase()==='right'?'R':'';
+ const skills=String(raw.Skills||'').split('|').map(x=>x.trim()).filter(Boolean);
+ const attributeKeys=['Off.Aware','Ball Control','Dribbling','Tight Poss','Low Pass','Lofted Pass','Finishing','Heading','Set Piece','Curl','Def.Aware','Tackling','Aggression','Def.Engage','Goalkeeping','GK Catching','GK Reflexes','GK Parrying','GK Reach','Speed','Acceleration','Kick Power','Jumping','Phys.','Balance','Stamina'];
+ const attributes={};attributeKeys.forEach(k=>{attributes[k]=clean(raw[k])});
+ const statMap={'oa':'Off.Aware','bc':'Ball Control','dr':'Dribbling','tp':'Tight Poss','lp':'Low Pass','fp':'Lofted Pass','fi':'Finishing','he':'Heading','sp':'Speed','ac':'Acceleration','kp':'Kick Power','ju':'Jumping','pc':'Phys.','ba':'Balance','da':'Def.Aware','de':'Def.Engage','ta':'Tackling','ag':'Aggression','g1':'Goalkeeping','g2':'GK Catching','g4':'GK Reflexes','g5':'GK Reach'};
+ const detailStats={};Object.keys(statMap).forEach(k=>{detailStats['a_'+k]=clean(raw[statMap[k]])});
+ const bodyKeys=['Neck Length','Neck Size','Shoulder Height','Shoulder Width','Chest','Waist','Arm Size','Arm Length','Thigh Size','Calf Size','Leg Length','Head Length','Head Width','Head Depth','Leg Length Based Height','Leg Coverage Radius','Arm Coverage Radius','Torso Collision','Jumping Height'];
+ const body={};bodyKeys.forEach(k=>{body[k]=clean(raw[k])});
+ const aptitudes={};String(raw.Aptitudes||'').split('|').forEach(pair=>{const m=pair.match(/^([A-Z]+)=(-?\d+)$/);if(m)aptitudes[m[1]]=Number(m[2])});
+ const d={name:String(raw.Name||'').trim(),pos:pos,type:types[card]||'std',club:String(raw.Team||'').trim(),nat:String(raw.Nationality||'').trim(),age:Number(raw.Age)||null,height:Number(raw.Height)||null,weight:Number(raw.Weight)||null,foot,weakFootUsage:String(raw.WeakFootUsage||''),weakFootAccuracy:String(raw.WeakFootAccuracy||''),form:String(raw.Form||''),injuryResistance:String(raw.InjuryResistance||''),style:String(raw.AttStyle||'').trim(),defStyle:String(raw.DefStyle||''),aptitudes,aiStyles:String(raw.AIStyles||'').split('|').filter(Boolean),skills,pid,teamId:clean(raw.TeamID),cardType:card,bgFlag:clean(raw.BG_Flag),releaseDate:String(raw.ReleaseDate||''),packName:String(raw.PackName||''),packActualName:String(raw.PackActualName||''),attributes,body,...detailStats,source:'eFootball Forensic Lab',sourceColumns:src,updatedAt:Date.now()};
+ if(!d.name||!d.pos||!d.cardType)return {error:'Missing player name, position or card type'};
+ if(!types[card])return {error:'Unsupported card type: '+card};
+ return {pid,d};
+}
+function setStatus(msg,cls=''){ $('status').textContent=msg;$('status').className='status '+cls}
+onAuthStateChanged(auth,async user=>{
+ if(user&&user.uid!==ADMIN_UID){await signOut(auth);$('loginCard').classList.remove('hidden');$('workCard').classList.add('hidden');$('loginStatus').textContent='Access denied: this Firebase account is not the MallueFoot admin.';$('loginStatus').className='status bad';return}
+ $('loginCard').classList.toggle('hidden',!!user);$('workCard').classList.toggle('hidden',!user);
+ if(user){$('loginStatus').textContent='Admin verified: '+user.email;$('loginStatus').className='status good'}
+});
+$('loginBtn').onclick=async()=>{try{const cred=await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error('Access denied: this Firebase account is not the MallueFoot admin.')}$('loginStatus').textContent='';}catch(e){$('loginStatus').textContent=e.message;$('loginStatus').className='status bad'}};
+$('logoutBtn').onclick=()=>signOut(auth);
+$('file').onchange=async e=>{
+ const f=e.target.files?.[0];parsed=[];if(!f)return;
+ if(!/\.xlsx?$/i.test(f.name)){setStatus('Please choose an Excel .xlsx or .xls file.','bad');return}
+ try{
+  const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:'array',cellDates:true});
+  if(!wb.Sheets.Stats)throw new Error('The workbook must contain a sheet named Stats.');
+  const sheet=wb.Sheets.Stats;
+  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
+  const headers=(matrix[0]||[]).map(x=>String(x||'').trim());
+  const required=['PID','Name','CardType','Position','Team','Nationality','Age','Height','Foot','WeakFootUsage','WeakFootAccuracy','AttStyle','DefStyle','Aptitudes','Skills','AIStyles','ReleaseDate','PackName','PackActualName','TeamID','BG_Flag','Off.Aware','Ball Control','Dribbling','Tight Poss','Low Pass','Lofted Pass','Finishing','Heading','Set Piece','Curl','Def.Aware','Tackling','Aggression','Def.Engage','Goalkeeping','GK Catching','GK Reflexes','GK Parrying','GK Reach','Speed','Acceleration','Kick Power','Jumping','Phys.','Balance','Stamina'];
+  const missing=required.filter(k=>!headers.includes(k));
+  if(missing.length)throw new Error('Missing required columns: '+missing.join(', '));
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:null,raw:true});
+  if(!rows.length)throw new Error('The Stats sheet has no player rows.');
+  parsed=rows.map((r,i)=>({line:i+2,...mapRow(r)}));
+  const counts={};parsed.forEach(x=>{if(x.pid)counts[x.pid]=(counts[x.pid]||0)+1});
+  parsed.forEach(x=>{if(x.pid&&counts[x.pid]>1){x.d=null;x.error='Duplicate PID in workbook: '+x.pid}});
+  const valid=parsed.filter(x=>x.d),bad=parsed.filter(x=>x.error);
+  $('total').textContent=rows.length;$('valid').textContent=valid.length;$('invalid').textContent=bad.length;
+  $('fileInfo').textContent=f.name+' · Stats · '+headers.length+' columns';
+  $('rows').innerHTML=valid.slice(0,30).map(x=>'<tr><td>'+x.pid+'</td><td>'+esc(x.d.name)+'</td><td>'+esc(x.d.cardType)+'</td><td>'+esc(x.d.pos)+'</td><td>'+esc(x.d.club)+'</td></tr>').join('');
+  $('preview').classList.remove('hidden');$('importBtn').disabled=!valid.length;
+  setStatus(bad.length?bad.length+' invalid row(s) will be skipped.':'All rows have valid player IDs.',bad.length?'bad':'good');
+ }catch(err){setStatus('Could not read workbook: '+err.message,'bad')}
+};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('clearBtn').onclick=()=>{$('file').value='';$('preview').classList.add('hidden');parsed=[];setStatus('')};
+$('importBtn').onclick=async()=>{
+ if(auth.currentUser?.uid!==ADMIN_UID){setStatus('Import blocked: admin verification failed.','bad');return}
+ const btn=$('importBtn');btn.disabled=true;
+ try{
+  const valid=parsed.filter(x=>x.d);let created=0,updated=0,items=[];
+  for(const item of valid){
+   const ref=doc(db,'players','pid_'+item.pid),old=await getDoc(ref);
+   const pub=old.exists()?!!old.data().published:$('publishNew').checked;
+   items.push({ref,data:{...item.d,published:pub,createdAt:old.exists()?(old.data().createdAt||Date.now()):Date.now()}});
+   if(old.exists())updated++;else created++;
+  }
+  for(let i=0;i<items.length;i+=450){
+   const batch=writeBatch(db);items.slice(i,i+450).forEach(x=>batch.set(x.ref,x.data,{merge:true}));await batch.commit();
+  }
+  setStatus('Import complete. New: '+created+' · Updated: '+updated+' · Invalid skipped: '+parsed.filter(x=>x.error).length+'.\nThe source columns are stored under sourceColumns. Existing publication status was preserved.','good');
+ }catch(e){setStatus('Import failed: '+e.message,'bad');}
+ finally{btn.disabled=false}
+};
+</script></body></html>
