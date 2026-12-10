@@ -1105,5 +1105,14 @@ if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey){
   }catch(e){console.warn(e);window.dispatchEvent(new Event('mfb-fail'))}
 }
 </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("MallueFoot PWA Ready"))
+      .catch((error) => console.error("Service Worker Error:", error));
+  });
+}
+</script>
 </body>
 </html>
