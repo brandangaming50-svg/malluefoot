@@ -66,12 +66,21 @@ $('file').onchange=async e=>{
  if(!/\.xlsx?$/i.test(f.name)){setStatus('Please choose an Excel .xlsx or .xls file.','bad');return}
  try{
   const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:'array',cellDates:true});
-  const sheet=wb.Sheets.Stats||wb.Sheets[wb.SheetNames[0]];
+  if(!wb.Sheets.Stats)throw new Error('The workbook must contain a sheet named Stats.');
+  const sheet=wb.Sheets.Stats;
+  const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
+  const headers=(matrix[0]||[]).map(x=>String(x||'').trim());
+  const required=['PID','Name','CardType','Position','Team','Nationality','Age','Height','Foot','WeakFootUsage','WeakFootAccuracy','AttStyle','DefStyle','Aptitudes','Skills','AIStyles','ReleaseDate','PackName','PackActualName','TeamID','BG_Flag','Off.Aware','Ball Control','Dribbling','Tight Poss','Low Pass','Lofted Pass','Finishing','Heading','Set Piece','Curl','Def.Aware','Tackling','Aggression','Def.Engage','Goalkeeping','GK Catching','GK Reflexes','GK Parrying','GK Reach','Speed','Acceleration','Kick Power','Jumping','Phys.','Balance','Stamina'];
+  const missing=required.filter(k=>!headers.includes(k));
+  if(missing.length)throw new Error('Missing required columns: '+missing.join(', '));
   const rows=XLSX.utils.sheet_to_json(sheet,{defval:null,raw:true});
+  if(!rows.length)throw new Error('The Stats sheet has no player rows.');
   parsed=rows.map((r,i)=>({line:i+2,...mapRow(r)}));
+  const counts={};parsed.forEach(x=>{if(x.pid)counts[x.pid]=(counts[x.pid]||0)+1});
+  parsed.forEach(x=>{if(x.pid&&counts[x.pid]>1){x.d=null;x.error='Duplicate PID in workbook: '+x.pid}});
   const valid=parsed.filter(x=>x.d),bad=parsed.filter(x=>x.error);
   $('total').textContent=rows.length;$('valid').textContent=valid.length;$('invalid').textContent=bad.length;
-  $('fileInfo').textContent=f.name+' · '+(wb.Sheets.Stats?'Stats':'first sheet')+' · '+Object.keys(rows[0]||{}).length+' columns';
+  $('fileInfo').textContent=f.name+' · Stats · '+headers.length+' columns';
   $('rows').innerHTML=valid.slice(0,30).map(x=>'<tr><td>'+x.pid+'</td><td>'+esc(x.d.name)+'</td><td>'+esc(x.d.cardType)+'</td><td>'+esc(x.d.pos)+'</td><td>'+esc(x.d.club)+'</td></tr>').join('');
   $('preview').classList.remove('hidden');$('importBtn').disabled=!valid.length;
   setStatus(bad.length?bad.length+' invalid row(s) will be skipped.':'All rows have valid player IDs.',bad.length?'bad':'good');
