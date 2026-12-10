@@ -51,9 +51,10 @@ function mapRow(raw){
  const detailStats={};Object.keys(statMap).forEach(k=>{detailStats['a_'+k]=clean(raw[statMap[k]])});
  const bodyKeys=['Neck Length','Neck Size','Shoulder Height','Shoulder Width','Chest','Waist','Arm Size','Arm Length','Thigh Size','Calf Size','Leg Length','Head Length','Head Width','Head Depth','Leg Length Based Height','Leg Coverage Radius','Arm Coverage Radius','Torso Collision','Jumping Height'];
  const body={};bodyKeys.forEach(k=>{body[k]=clean(raw[k])});
- const aptitudes={};String(raw.Aptitudes||'').split('|').forEach(pair=>{const m=pair.match(/^([A-Z]+)=(-?\\d+)$/);if(m)aptitudes[m[1]]=Number(m[2])});
+ const aptitudes={};String(raw.Aptitudes||'').split('|').forEach(pair=>{const m=pair.match(/^([A-Z]+)=(-?\d+)$/);if(m)aptitudes[m[1]]=Number(m[2])});
  const d={name:String(raw.Name||'').trim(),pos:pos,type:types[card]||'std',club:String(raw.Team||'').trim(),nat:String(raw.Nationality||'').trim(),age:Number(raw.Age)||null,height:Number(raw.Height)||null,weight:Number(raw.Weight)||null,foot,weakFootUsage:String(raw.WeakFootUsage||''),weakFootAccuracy:String(raw.WeakFootAccuracy||''),form:String(raw.Form||''),injuryResistance:String(raw.InjuryResistance||''),style:String(raw.AttStyle||'').trim(),defStyle:String(raw.DefStyle||''),aptitudes,aiStyles:String(raw.AIStyles||'').split('|').filter(Boolean),skills,pid,teamId:clean(raw.TeamID),cardType:card,bgFlag:clean(raw.BG_Flag),releaseDate:String(raw.ReleaseDate||''),packName:String(raw.PackName||''),packActualName:String(raw.PackActualName||''),attributes,body,...detailStats,source:'eFootball Forensic Lab',sourceColumns:src,updatedAt:Date.now()};
- if(!d.name||!d.pos||!d.cardType)return {error:'Missing player name, position or card type'};\n if(!types[card])return {error:'Unsupported card type: '+card};
+ if(!d.name||!d.pos||!d.cardType)return {error:'Missing player name, position or card type'};
+ if(!types[card])return {error:'Unsupported card type: '+card};
  return {pid,d};
 }
 function setStatus(msg,cls=''){ $('status').textContent=msg;$('status').className='status '+cls}
