@@ -599,10 +599,10 @@ function initData(){
 function subAdmin(){
   unsubAdmin();
   fb.un=COLS.map(function(c){return MFB.watch(c,false,function(rows){
-    ADMIN[c]=rows.map(function(r){return Object.assign({_id:r.id},r.data)});renderAdmin();
+    ADMIN[c]=rows.map(function(r){return Object.assign({_id:r.id},r.data)});(fb.got=fb.got||{})[c]=1;renderAdmin();
   },function(e){if(e.code==='permission-denied'){toast('This account is not an admin.');MFB.signOut()}})});
 }
-function unsubAdmin(){fb.un.forEach(function(u){u()});fb.un=[];COLS.forEach(function(c){ADMIN[c]=[]})}
+function unsubAdmin(){fb.un.forEach(function(u){u()});fb.un=[];fb.got={};COLS.forEach(function(c){ADMIN[c]=[]})}
 
 /* --- data operations (Firebase, or in-memory in sandbox mode) --- */
 function find(c,id){return ADMIN[c].filter(function(i){return i._id===id})[0]}
@@ -656,12 +656,13 @@ function renderAdmin(){
     el.innerHTML=head+(FB?`<p class='note'>Sign in with your admin account.</p><form id='lf' class='aform'><div><label for='le'>Admin email</label><input id='le' type='email' autocomplete='username' required></div><div><label for='lp'>Password</label><input id='lp' type='password' autocomplete='current-password' required></div><div style='align-self:end'><button class='btn' style='width:100%;height:46px'>Sign in</button></div></form><p class='note' id='lm'></p>`:`<p class='note'>Sandbox mode: Firebase is not configured yet, so there is no real login and nothing is saved. Everything you add lives in this tab only and disappears on refresh. Paste your Firebase config in the code to switch on secure sign-in.</p><button class='btn' data-a='sandbox'>Enter sandbox mode</button>`);
     return;
   }
-  var top=`<p class='note'>${FB?`Signed in as ${esc(A.user.email)}. Your UID (for the security rules): <code>${esc(A.user.uid)}</code>`:'Sandbox mode (nothing is saved).'} <button class='btn sm' data-a='out'>Sign out</button></p><div class='tabs'>${COLS.map(function(c){return `<button class='chip${A.tab===c?' on':''}' data-a='tab' data-c='${c}'>${CL[c]}</button>`}).join('')}</div>`;
+  var top=`<p class='note'>${FB?`Signed in as ${esc(A.user.email)}. Your UID (for the security rules): <code>${esc(A.user.uid)}</code>`:'Sandbox mode (nothing is saved).'} <button class='btn sm' data-a='out'>Sign out</button></p><div class='tabs'>${COLS.concat(['import']).map(function(c){return `<button class='chip${A.tab===c?' on':''}' data-a='tab' data-c='${c}'>${CL[c]}</button>`}).join('')}</div>`;
   if(A.form){
     var it=A.form.item;
     el.innerHTML=head+top+`<h3>${A.form.id?'Edit':'Add'} ${CL[A.tab].toLowerCase()}</h3><form id='ef' class='aform'>${SCHEMA[A.tab].map(function(f){return fld(f,it)}).join('')}<label class='chk'><input type='checkbox' id='a-published'${it.published?' checked':''}> Publish now (visible to everyone)</label><div class='full'><button class='btn'>Save</button> <button type='button' class='btn' data-a='cancel'>Cancel</button></div></form>`;
     return;
   }
+  if(A.tab==='import'){el.innerHTML=head+top+impHtml();return}
   var items=ADMIN[A.tab].slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
   el.innerHTML=head+top+`<button class='btn' data-a='add'>+ Add new</button><div style='margin-top:10px'>${items.map(function(i){return `<div class='row'><div><b>${esc(ttl(A.tab,i))}</b><small>${esc(meta(A.tab,i))}</small></div><span class='tag'>${i.published?'Published':'Draft'}</span><div class='acts'><button data-a='edit' data-id='${i._id}'>Edit</button><button data-a='pub' data-id='${i._id}'>${i.published?'Unpublish':'Publish'}</button><button class='danger' data-a='del' data-id='${i._id}'>${A.arm===i._id?'Tap again to delete':'Delete'}</button></div></div>`}).join('')||`<p class='note'>Nothing here yet. Tap Add new.</p>`}</div>`;
 }
@@ -699,6 +700,9 @@ $('admin').addEventListener('click',function(e){
   else if(a==='pub'){setPub(A.tab,id,!find(A.tab,id).published);return}
   else if(a==='del'){if(A.arm!==id)A.arm=id;else{A.arm=null;remove(A.tab,id);return}}
   else if(a==='out'){if(FB)MFB.signOut();else A.user=null;A.form=null}
+  else if(a==='itpl'){impTemplate();return}
+  else if(a==='igo'){impRun();return}
+  else if(a==='iclr')IM=Object.assign(impNew(),{pub:IM.pub,dup:IM.dup});
   else if(a==='sandbox')A.user={email:'sandbox'};
   renderAdmin();
 });
@@ -930,6 +934,143 @@ function cInit(){
   cDefault();cAll();
 }
 
+/* ===== Bulk player import (CSV) =====
+   Columns match the player document fields used by the Admin form. Nothing is filled in: empty optional cells are simply not saved.
+   New players are created; duplicates (same name + card type + position) are skipped or updated with merge, never deleted. */
+CL.import='Import players';
+var IMP_COLS=['name','ovr','pos','type','club','nat','age','height','foot','weakFoot','style','skills','pac','sho','pas','dri','def','phy','img'].concat(ATTR.concat(GKA).map(function(a){return 'a_'+a[0]}));
+var IMP_REQ=['name','ovr','pos','type','club','nat','age','height','foot','weakFoot','style','pac','sho','pas','dri','def','phy'];
+function impNew(){return {rows:[],name:'',msg:'',warn:'',pub:'draft',dup:'skip',arm:0,busy:false,result:null}}
+var IM=impNew();
+function csvParse(t){
+  t=t.replace(/^\uFEFF/,'');
+  var first=t.split(/\r?\n/)[0],nc=first.split(',').length,del=first.split(';').length>nc?';':first.split('\t').length>nc?'\t':',';
+  var rows=[],row=[],f='',q=false;
+  for(var i=0;i<t.length;i++){
+    var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===del){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';rows.push(row);row=[]}
+    else f+=c;
+  }
+  if(f!==''||row.length){row.push(f);rows.push(row)}
+  return rows.filter(function(r){return r.some(function(x){return x.trim()!==''})});
+}
+function impType(v){v=String(v).trim().toLowerCase();var k=Object.keys(TYPES).filter(function(k){return k===v||TYPES[k].n.toLowerCase()===v})[0];if(!k&&v==='player of the week')k='potw';return k||null}
+function impCheck(r,line,hdr){
+  var raw={},e=[],d={};
+  hdr.forEach(function(h,i){if(h)raw[h]=(r[i]==null?'':String(r[i])).trim()});
+  function txt(k,max){var v=raw[k]||'';if(!v){if(IMP_REQ.indexOf(k)>-1)e.push(k+' is required');return}if(v.length>max)e.push(k+' is too long');else d[k]=v}
+  function int(k,a,b){var v=raw[k];if(v===undefined||v===''){if(IMP_REQ.indexOf(k)>-1)e.push(k+' is required');return}var n=Number(v);if(!Number.isInteger(n)||n<a||n>b)e.push(k+' must be a whole number '+a+'-'+b);else d[k]=n}
+  txt('name',60);txt('club',60);txt('nat',60);txt('style',60);
+  int('ovr',40,110);int('age',15,50);int('height',150,215);int('weakFoot',1,4);
+  ['pac','sho','pas','dri','def','phy'].forEach(function(k){int(k,1,99)});
+  ATTR.concat(GKA).forEach(function(a){int('a_'+a[0],1,99)});
+  var p=(raw.pos||'').toUpperCase();
+  if(!p)e.push('pos is required');else if(POS.indexOf(p)<0)e.push('pos must be one of '+POS.join(', '));else d.pos=p;
+  var t=raw.type?impType(raw.type):null;
+  if(!raw.type)e.push('type is required');else if(!t)e.push('type must be one of '+Object.keys(TYPES).map(function(k){return TYPES[k].n}).join(', '));else d.type=t;
+  var f=(raw.foot||'').toLowerCase();
+  if(!f)e.push('foot is required');else if(f==='r'||f==='right')d.foot='R';else if(f==='l'||f==='left')d.foot='L';else e.push('foot must be R or L');
+  if(raw.skills){var s=raw.skills.split(/[|;,]/).map(function(x){return x.trim()}).filter(Boolean);if(s.length>8)e.push('at most 8 skills');else if(s.some(function(x){return x.length>40}))e.push('a skill name is too long');else d.skills=s}
+  if(raw.img){if(/^https:\/\//i.test(raw.img)&&raw.img.length<=500)d.img=raw.img;else e.push('img must be an https link')}
+  return {line:line,d:d,errs:e};
+}
+function impLoad(file){
+  IM=Object.assign(impNew(),{pub:IM.pub,dup:IM.dup,name:file.name});
+  if(file.size>1048576){IM.msg='That file is larger than 1 MB.';renderAdmin();return}
+  var fr=new FileReader();
+  fr.onload=function(){
+    var rows=csvParse(String(fr.result));
+    if(rows.length<2){IM.msg='No data rows found. The file needs a header row and at least one player.';renderAdmin();return}
+    if(rows.length>501){IM.msg='Too many rows. Import up to 500 players at a time.';renderAdmin();return}
+    var lc={};IMP_COLS.forEach(function(c){lc[c.toLowerCase()]=c});
+    var hdr=rows[0].map(function(h){return lc[h.trim().toLowerCase()]||''});
+    var unk=rows[0].filter(function(h,i){return !hdr[i]&&h.trim()});
+    var miss=IMP_REQ.filter(function(c){return hdr.indexOf(c)<0});
+    if(miss.length){IM.msg='Missing required columns: '+miss.join(', ')+'. Use the template.';renderAdmin();return}
+    IM.warn=unk.length?'Ignored unknown columns: '+unk.join(', '):'';
+    IM.rows=rows.slice(1).map(function(r,i){return impCheck(r,i+2,hdr)});
+    renderAdmin();
+  };
+  fr.onerror=function(){IM.msg='Could not read that file.';renderAdmin()};
+  fr.readAsText(file,'UTF-8');
+}
+function impClass(){
+  var ex={},seen={};
+  ADMIN.players.forEach(function(p){var k=String(p.name||'').trim().toLowerCase()+'|'+p.type+'|'+p.pos;if(!ex[k])ex[k]=p});
+  return IM.rows.map(function(r){
+    if(r.errs.length)return {r:r,s:'error',msg:r.errs.join('; ')};
+    var k=r.d.name.toLowerCase()+'|'+r.d.type+'|'+r.d.pos;
+    if(seen[k])return {r:r,s:'error',msg:'Duplicate of row '+seen[k]+' in this file'};
+    seen[k]=r.line;
+    if(ex[k])return {r:r,s:IM.dup==='update'?'update':'skip',ex:ex[k],msg:'Already exists in the database'};
+    return {r:r,s:'new'};
+  });
+}
+function impTemplate(){
+  var u=URL.createObjectURL(new Blob([IMP_COLS.join(',')+'\r\n'],{type:'text/csv'})),a=document.createElement('a');
+  a.href=u;a.download='malluefoot-players-template.csv';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('Template downloaded');
+}
+function impHtml(){
+  var r=IM.result,cls=IM.rows.length?impClass():[],cnt={new:0,update:0,skip:0,error:0};
+  cls.forEach(function(c){cnt[c.s]++});
+  var h=`<h3>Import players from CSV</h3><p class='note'>Add many players at once. Only the values in your file are saved, nothing is filled in for you, and no existing record is deleted.${FB?'':' Sandbox mode: imports stay in this tab only.'}</p><div class='chips' style='margin:0 0 10px'><button class='btn' data-a='itpl'>Download CSV template</button></div>`;
+  h+=`<details class='ass'><summary>Column guide</summary><p class='note'>Required: name, ovr (40-110), pos (${POS.join(', ')}), type (${Object.keys(TYPES).map(function(k){return TYPES[k].n}).join(', ')}), club, nat, age (15-50), height (150-215), foot (R or L), weakFoot (1-4), style, and pac, sho, pas, dri, def, phy (1-99).<br>Optional: skills (separate with |), img (an https link) and the a_ attribute columns (1-99). Leave optional cells empty instead of guessing. Save the file as CSV UTF-8.</p></details>`;
+  h+=`<div class='aform'><div class='full'><label for='impFile'>Choose a CSV file (up to 500 rows, 1 MB)</label><input id='impFile' type='file' accept='.csv,text/csv,text/plain,application/vnd.ms-excel'></div><div><label for='impStatus'>Save new players as</label><select id='impStatus'><option value='draft'${IM.pub==='draft'?' selected':''}>Unpublished (draft)</option><option value='published'${IM.pub==='published'?' selected':''}>Published</option></select></div><div><label for='impDup'>If a player already exists</label><select id='impDup'><option value='skip'${IM.dup==='skip'?' selected':''}>Skip it</option><option value='update'${IM.dup==='update'?' selected':''}>Update it</option></select></div></div>`;
+  if(IM.msg)h+=`<p class='note' style='color:#ff8a7a'>${esc(IM.msg)}</p>`;
+  if(IM.warn)h+=`<p class='note'>${esc(IM.warn)}</p>`;
+  if(cls.length){
+    var n=cnt.new+cnt.update;
+    h+=`<p class='note'><b>${esc(IM.name)}</b>: ${cnt.new} new, ${cnt.update} to update, ${cnt.skip} to skip, ${cnt.error} with errors. Review the list, then import.</p>`;
+    h+=cls.map(function(c){
+      var d=c.r.d,tg=c.s==='new'?['New','#d4af3722','var(--gold2)']:c.s==='update'?['Update','#2f8bff22','#8ec1ff']:c.s==='skip'?['Skip','#8d9ab833','var(--mute)']:['Error','#c0392b33','#ff8a7a'];
+      return `<div class='row'><div><b>${esc(d.name||'(no name)')}</b><small>Row ${c.r.line}${d.pos?' \u00b7 '+d.pos:''}${d.type?' \u00b7 '+TYPES[d.type].n:''}${d.ovr?' \u00b7 '+d.ovr:''}${d.club?' \u00b7 '+esc(d.club):''}</small>${c.msg?`<small style='color:${c.s==='error'?'#ff8a7a':'var(--mute)'}'>${esc(c.msg)}</small>`:''}</div><span class='tag' style='background:${tg[1]};color:${tg[2]}'>${tg[0]}</span></div>`;
+    }).join('');
+    h+=`<div class='chips' style='margin-top:12px'><button class='btn' data-a='igo'${IM.busy||!n?' disabled':''}>${IM.busy?'Importing\u2026':IM.arm?'Tap again to confirm':'Import '+n+' player'+(n===1?'':'s')}</button><button class='btn' data-a='iclr'>Clear</button></div>`;
+    if(IM.dup==='update')h+=`<p class='note'>Updated players keep their current published status and image. Only the columns in your file are changed.</p>`;
+  }
+  if(r)h+=`<div class='panel' style='padding:14px;margin-top:12px'><b>Import finished</b><p class='note'>Added ${r.added} \u00b7 Updated ${r.updated} \u00b7 Skipped ${r.skipped} \u00b7 Errors ${r.errors.length}</p>${r.errors.map(function(x){return `<small style='display:block;color:#ff8a7a'>Row ${x.line}: ${esc(x.msg)}</small>`}).join('')}</div>`;
+  return h;
+}
+async function impRun(){
+  if(IM.busy)return;
+  var cls=impClass(),n=cls.filter(function(c){return c.s==='new'||c.s==='update'}).length;
+  if(!n){toast('Nothing to import.');return}
+  if(FB&&!(fb.got&&fb.got.players)){toast('Still loading existing players. Try again in a moment.');return}
+  if(!IM.arm){IM.arm=1;renderAdmin();return}
+  IM.arm=0;IM.busy=true;renderAdmin();
+  var now=Date.now(),items=[];
+  cls.forEach(function(c){
+    if(c.s==='new')items.push({line:c.r.line,id:null,merge:false,data:Object.assign({img:'',skills:[]},c.r.d,{published:IM.pub==='published',demo:false,createdAt:now,updatedAt:now})});
+    else if(c.s==='update')items.push({line:c.r.line,id:c.ex._id,merge:true,data:Object.assign({},c.r.d,{updatedAt:now})});
+  });
+  var res={added:0,updated:0,skipped:cls.filter(function(c){return c.s==='skip'}).length,errors:cls.filter(function(c){return c.s==='error'}).map(function(c){return {line:c.r.line,msg:c.msg}})};
+  for(var i=0;i<items.length;i+=50){
+    var ch=items.slice(i,i+50);
+    try{
+      if(FB)await MFB.bulk('players',ch);
+      else ch.forEach(function(it,j){
+        if(it.id)ADMIN.players=ADMIN.players.map(function(p){return p._id===it.id?Object.assign({},p,it.data):p});
+        else ADMIN.players.unshift(Object.assign({_id:'s'+now+'_'+i+'_'+j},it.data));
+      });
+      ch.forEach(function(it){if(it.id)res.updated++;else res.added++});
+    }catch(e){ch.forEach(function(it){res.errors.push({line:it.line,msg:errMsg(e)})})}
+  }
+  if(!FB)sandboxSync();
+  IM=Object.assign(impNew(),{pub:IM.pub,dup:IM.dup,result:res});
+  renderAdmin();
+  toast('Import finished: '+res.added+' added, '+res.updated+' updated');
+}
+$('admin').addEventListener('change',function(e){
+  var t=e.target;
+  if(t.id==='impFile'){if(t.files[0])impLoad(t.files[0])}
+  else if(t.id==='impStatus'){IM.pub=t.value;IM.arm=0;renderAdmin()}
+  else if(t.id==='impDup'){IM.dup=t.value;IM.arm=0;renderAdmin()}
+});
+
 if(FB){DB=[];PLAYERS=[];NEWS=[];UPDATES=[];PACKS=[]} /* with Firebase on, demo data is never shown */
 renderStatic(); renderTypes(); renderGrid(); renderUpdates(); initDB(); bInit(); cInit(); initData(); if(FB)applyData(); tick(); setInterval(tick,1000);
 </script>
@@ -951,6 +1092,7 @@ if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey){
       save:(col,id,data)=>id?F.setDoc(F.doc(db,col,id),data):F.addDoc(F.collection(db,col),data),
       patch:(col,id,p)=>F.updateDoc(F.doc(db,col,id),p),
       remove:(col,id)=>F.deleteDoc(F.doc(db,col,id)),
+      bulk:async(col,items)=>{const b=F.writeBatch(db);items.forEach(it=>{const r=it.id?F.doc(db,col,it.id):F.doc(F.collection(db,col));if(it.merge)b.set(r,it.data,{merge:true});else b.set(r,it.data)});await b.commit()},
       signIn:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),
       signOut:()=>A.signOut(auth),
       onAuth:cb=>A.onAuthStateChanged(auth,cb),
