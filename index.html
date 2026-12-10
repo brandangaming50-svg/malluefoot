@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MallueFoot – eFootball Database</title>
+<meta name="claude:search" content="MallueFoot is a dark black, navy and gold homepage for an eFootball player database. It shows today's updates, player search, card types like Epic, Big Time, Show Time and POTW, upcoming packs with countdowns, and latest news. Demo version with sample data.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#05070d;--navy:#0a1226;--navy2:#111d3a;--line:#1f2d52;
+  --gold:#d4af37;--gold2:#f3d77a;--text:#e8ecf6;--mute:#8d9ab8;
+  --epic:#9b5cff;--bt:#d4af37;--st:#2f8bff;--potw:#cfd8e6;--feat:#27c28a;--std:#b08d6a;
+  --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:dark;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-behavior:smooth;scroll-padding-top:calc(72px + env(safe-area-inset-top,0px))}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#13224a55,transparent),var(--black);color:var(--text);font:400 16px/1.5 var(--body);min-height:100vh}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--black);z-index:60}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;letter-spacing:.01em}
+h2{font-size:30px;font-weight:700}
+.sec{padding:36px 0 8px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.sec-h p{margin:0;color:var(--mute);font-size:14px}
+.sample{font-size:12px;color:var(--gold2);border:1px solid #d4af3766;border-radius:99px;padding:2px 10px;white-space:nowrap}
+
+/* header */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:#05070dee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:12px;height:64px}
+.logo{font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:.02em}
+.logo b{color:var(--gold)}
+nav{margin-left:auto;display:flex;gap:4px}
+nav a{padding:8px 12px;border-radius:8px;color:var(--mute);font-weight:500;font-size:15px}
+nav a:hover,nav a.on{color:var(--gold2);background:var(--navy)}
+.menu{display:none;margin-left:auto;background:var(--navy);border:1px solid var(--line);border-radius:10px;width:44px;height:44px;font-size:20px}
+@media(max-width:820px){
+  .menu{display:block}
+  nav{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;background:var(--black);border-bottom:1px solid var(--line);padding:8px 16px 16px}
+  nav.open{display:flex}
+  nav a{padding:14px 12px;font-size:17px}
+}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center;padding:34px 0 8px}
+.hero h1{font-size:clamp(40px,8vw,72px);font-weight:800}
+.hero h1 span{color:var(--gold)}
+.hero p.lead{color:var(--mute);max-width:46ch;margin:14px 0 20px}
+.search{position:relative;max-width:520px}
+.search input{width:100%;height:54px;border-radius:14px;border:1px solid var(--line);background:var(--navy);color:var(--text);padding:0 16px 0 46px;font:500 16px var(--body)}
+.search input::placeholder{color:#6d7a9a}
+.search svg{position:absolute;left:15px;top:16px;width:22px;height:22px;stroke:var(--gold);fill:none;stroke-width:2}
+.results{position:absolute;left:0;right:0;top:60px;background:var(--navy2);border:1px solid var(--line);border-radius:14px;overflow:hidden;z-index:20;display:none;box-shadow:0 18px 40px #000a}
+.results.show{display:block}
+.results button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 14px}
+.results button:hover{background:var(--navy)}
+.results small{color:var(--mute);margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{border:1px solid var(--line);background:var(--navy);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:500;color:var(--mute)}
+.chip:hover,.chip.on{border-color:var(--gold);color:var(--gold2)}
+.stats{display:flex;gap:22px;margin-top:22px;flex-wrap:wrap}
+.stats div{font-family:var(--display);font-size:26px;font-weight:700;color:var(--gold2)}
+.stats small{display:block;font:500 13px var(--body);color:var(--mute)}
+@media(max-width:820px){.hero{grid-template-columns:1fr}}
+
+/* player card */
+.pc{--c:var(--bt);position:relative;width:100%;aspect-ratio:3/4.2;border-radius:16px;padding:12px;color:#fff;overflow:hidden;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 38%,#0a1226),#070b16 70%);
+  border:2px solid var(--c);box-shadow:0 0 0 1px #000,0 14px 34px color-mix(in srgb,var(--c) 22%,transparent);display:flex;flex-direction:column;cursor:pointer;text-align:left;transition:transform .2s}
+.pc:hover{transform:translateY(-4px)}
+.pc.epic{--c:var(--epic)}.pc.bt{--c:var(--bt)}.pc.st{--c:var(--st)}.pc.potw{--c:var(--potw)}.pc.feat{--c:var(--feat)}.pc.std{--c:var(--std)}
+.pc .top{display:flex;justify-content:space-between;font-family:var(--display)}
+.pc .ovr{font-size:38px;font-weight:800;line-height:.9}
+.pc .pos{font-size:15px;font-weight:600;color:var(--c)}
+.pc .fig{flex:1;display:grid;place-items:center}
+.pc .fig svg{width:62%;opacity:.9;fill:color-mix(in srgb,var(--c) 55%,#0a1226)}
+.pc .nm{font-family:var(--display);font-size:21px;font-weight:700;text-align:center;border-top:1px solid color-mix(in srgb,var(--c) 60%,transparent);padding-top:6px}
+.pc .tp{text-align:center;font-size:12px;color:var(--c);font-weight:600}
+.pc .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:6px;font-size:11px;text-align:center;color:#cdd6ea}
+.pc .mini b{display:block;font-family:var(--display);font-size:15px;color:#fff}
+.hero .pc{max-width:280px;margin:0 auto;transform:rotate(2deg)}
+.hero .pc:hover{transform:rotate(0) translateY(-4px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+
+.demo{position:absolute;top:8px;right:8px;z-index:2;font:700 9px var(--body);letter-spacing:.04em;background:#000b;border:1px solid #d4af3788;color:var(--gold2);border-radius:5px;padding:1px 5px}
+.pc .fig img{width:84%;height:100%;object-fit:cover;object-position:top}
+.fbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px}
+.fbar label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+.fbar select,.fbar input{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--black);color:var(--text);padding:0 10px;font:500 15px var(--body)}
+.dbmeta{margin:12px 0;color:var(--mute);font-size:14px}
+.modal{position:fixed;inset:0;background:#000d;z-index:90;display:none;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px))}
+.modal.show{display:block}
+.prof{max-width:860px;margin:0 auto;padding:18px;position:relative}
+.prof .x{position:absolute;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:10px;background:var(--black);border:1px solid var(--line);font-size:18px}
+.pgrid{display:grid;grid-template-columns:230px 1fr;gap:22px}
+@media(max-width:640px){.pgrid{grid-template-columns:1fr}.prof .pc{max-width:230px;margin:30px auto 0}}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.info div{background:var(--black);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:600}
+.info small{display:block;color:var(--mute);font-size:11px;font-weight:500}
+.bar2{display:grid;grid-template-columns:40px 1fr 30px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar2 i{display:block;height:8px;border-radius:5px;background:var(--black);overflow:hidden}
+.bar2 u{display:block;height:100%;background:linear-gradient(90deg,var(--c),var(--gold2))}
+.pill{display:inline-block;background:var(--navy2);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;margin:0 6px 6px 0}
+.prof h3{font-size:20px;margin:14px 0 6px}
+.note{color:var(--mute);font-size:14px;margin:8px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.aform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}
+.aform .full,.aform .chk{grid-column:1/-1}
+.aform label{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+.aform input,.aform select,.aform textarea{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--black);color:var(--text);padding:10px;font:500 15px var(--body)}
+.aform .chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--text)}
+.aform .chk input{width:22px;min-height:22px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}
+.row>div:first-child{flex:1;min-width:150px}
+.row small{display:block;color:var(--mute)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.acts button,.btn.sm{border:1px solid var(--line);background:var(--black);border-radius:8px;padding:8px 12px;font-size:13px;min-height:40px}
+.acts .danger{border-color:#c0392b;color:#ff8a7a}
+.thumb{width:80px;border-radius:8px;margin-top:6px;display:block}
+code{user-select:all;background:var(--black);padding:2px 6px;border-radius:6px;word-break:break-all}
+.bgrid{display:grid;grid-template-columns:230px 1fr;gap:20px;margin-top:14px}
+@media(max-width:700px){.bgrid{grid-template-columns:1fr}#bCard{max-width:230px;margin:0 auto;width:100%}}
+.rem{font-family:var(--display);font-size:42px;font-weight:800;color:var(--gold2);line-height:1}
+.rem small{font-size:18px;color:var(--mute)}
+.est{font-family:var(--display);font-size:56px;font-weight:800;color:var(--gold2);line-height:1}
+.cat{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cat>div:first-child{flex:1;min-width:0}
+.cat .ctl{display:flex;align-items:center;gap:8px}
+.cat .ctl button{width:46px;height:46px;border-radius:10px;border:1px solid var(--gold);background:var(--navy);color:var(--gold2);font-size:24px;font-weight:700}
+.cat .ctl button:disabled{opacity:.3;border-color:var(--line)}
+.cat .ctl b{min-width:30px;text-align:center;font-family:var(--display);font-size:24px}
+.prio{font-size:11px;border-radius:5px;padding:1px 6px;margin-left:6px;background:#d4af3722;color:var(--gold2)}
+details.ass summary{cursor:pointer;color:var(--gold2);padding:10px 0}
+.bsave{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.cmpgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.cmpgrid .pc{max-width:220px;margin:0 auto}
+.cr{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.cr .l{text-align:center;color:var(--mute);font-size:13px}
+.cr .v{font-family:var(--display);font-size:22px;font-weight:700;color:#7d8bad}
+.cr .v.win{color:var(--gold2);text-shadow:0 0 14px #d4af3766}
+.cr .v:last-child{text-align:right}
+.cr.none{opacity:.4}
+.cg{font-family:var(--display);font-size:22px;color:var(--gold2);margin:18px 0 2px}
+.rad{display:block;margin:6px auto;max-width:340px;width:100%}
+.rad text{fill:var(--mute);font:600 11px var(--body)}
+/* panels */
+.panel{background:linear-gradient(180deg,var(--navy),#080d1c);border:1px solid var(--line);border-radius:16px}
+.upd{display:grid;gap:10px}
+.upd article{display:flex;gap:14px;padding:14px;align-items:flex-start}
+.tag{flex:none;font-size:12px;font-weight:600;border-radius:6px;padding:3px 8px;background:#d4af3722;color:var(--gold2);margin-top:2px}
+.upd h3{font-size:19px;font-weight:600}
+.upd p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.upd time{margin-left:auto;color:var(--mute);font-size:12px;white-space:nowrap}
+.empty{padding:20px;color:var(--mute)}
+
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.type{padding:16px;border-left:4px solid var(--c);border-radius:12px}
+.type h3{font-size:22px;color:var(--c)}
+.type p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+
+.packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.pack{padding:18px}
+.pack h3{font-size:23px}
+.pack p{color:var(--mute);margin:4px 0 12px;font-size:14px}
+.cd{display:flex;gap:8px}
+.cd div{background:var(--black);border:1px solid var(--line);border-radius:10px;padding:6px 10px;text-align:center;min-width:56px;font-family:var(--display);font-size:24px;font-weight:700;color:var(--gold2)}
+.cd small{display:block;font:500 11px var(--body);color:var(--mute)}
+
+.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.news article{padding:18px}
+.news h3{font-size:22px;font-weight:600;margin:6px 0}
+.news p{margin:0;color:var(--mute);font-size:14px}
+.news span{font-size:12px;color:var(--gold)}
+
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.tool{padding:18px}
+.tool h3{font-size:22px}
+.tool p{margin:4px 0 12px;color:var(--mute);font-size:14px}
+.btn{display:inline-block;border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;border:1px solid var(--gold);color:var(--gold2);background:transparent}
+.btn:hover{background:var(--gold);color:#000}
+
+footer{margin-top:48px;border-top:1px solid var(--line);padding:26px 0 40px;color:var(--mute);font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--gold);color:#000;padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:120;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top" aria-label="MallueFoot home">Mallue<b>Foot</b></a>
+    <button class="menu" id="menu" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav id="nav" aria-label="Main">
+      <a href="#top" class="on">Home</a>
+      <a href="#updates">Updates</a>
+      <a href="#players">Players</a>
+      <a href="#database">Database</a>
+      <a href="#builder">Builder</a>
+      <a href="#compare">Compare</a>
+      <a href="#packs">Packs</a>
+      <a href="#news">News</a>
+      <a href="#tools">Tools</a>
+      <a href="#top" data-admin="1">Admin</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="wrap hero">
+  <div>
+    <h1>Every eFootball card, <span>one place.</span></h1>
+    <p class="lead">Search players, check today's updates, plan progression builds and compare cards before you spend a coin.</p>
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="Search players, clubs or card types" autocomplete="off" aria-label="Search players">
+      <div class="results" id="results" role="listbox"></div>
+    </div>
+    <div class="chips" id="quick"></div>
+    <div class="stats">
+      <div id="s1">0<small>Players listed</small></div>
+      <div id="s2">0<small>Updates today</small></div>
+      <div id="s3">0<small>Packs coming</small></div>
+    </div>
+  </div>
+  <div id="heroCard"></div>
+</section>
+
+<section class="wrap sec" id="updates">
+  <div class="sec-h"><h2>Today's updates</h2><span class="sample" id="today"></span></div>
+  <div class="chips" id="filters" style="margin:0 0 14px"></div>
+  <div class="upd panel" id="updList"></div>
+</section>
+
+<section class="wrap sec">
+  <div class="sec-h"><h2>Card types</h2><p>Tap a type to filter the players below.</p></div>
+  <div class="types" id="types"></div>
+</section>
+
+<section class="wrap sec" id="players">
+  <div class="sec-h"><h2>Featured players</h2><span class="sample">Sample data</span></div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section class="wrap sec" id="database">
+  <div class="sec-h"><h2>Player database</h2><span class="sample">Demo data · not official Konami data</span></div>
+  <div class="panel fbar">
+    <div style="grid-column:1/-1"><label for="f-q">Search by name</label><input id="f-q" type="search" placeholder="Type a player name" autocomplete="off"></div>
+    <div><label for="f-type">Card type</label><select id="f-type"></select></div>
+    <div><label for="f-pos">Position</label><select id="f-pos"></select></div>
+    <div><label for="f-club">Club</label><select id="f-club"></select></div>
+    <div><label for="f-nat">Nationality</label><select id="f-nat"></select></div>
+    <div><label for="f-sort">Sort by</label><select id="f-sort"></select></div>
+    <div style="align-self:end"><button class="btn" id="f-reset" style="width:100%;height:46px">Reset filters</button></div>
+  </div>
+  <p class="dbmeta" id="dbCount" aria-live="polite"></p>
+  <div class="grid" id="dbGrid"></div>
+</section>
+
+<section class="wrap sec" id="builder" style="--c:var(--gold)">
+  <div class="sec-h"><h2>Progression builder</h2><span class="sample">Estimates · not verified in-game ratings</span></div>
+  <p class="note">Confirmed by community guides: you spend progression points on categories, each level adds +1 to that category's stats, and higher levels cost more points. Not confirmed here: exact point costs, each card's real limits and the overall rating formula. Those are editable assumptions, so always compare with your in-game screen.</p>
+  <div class="panel" style="padding:14px">
+    <div class="aform" style="margin-top:0"><div><label for="bQ">Find player</label><input id="bQ" type="search" placeholder="Type a name" autocomplete="off"></div><div><label for="bSel">Player</label><select id="bSel"></select></div></div>
+    <div class="bgrid"><div id="bCard"></div><div id="bMain"></div></div>
+  </div>
+</section>
+
+<section class="wrap sec" id="compare" style="--c:var(--gold)">
+  <div class="sec-h"><h2>Player comparison</h2><span class="sample" id="cmpLabel">Demo data · not official Konami data</span></div>
+  <p class="note">Only stored values are compared. Nothing is estimated, and a dash means that value has not been entered yet.</p>
+  <div class="panel" style="padding:14px">
+    <div class="aform" style="margin-top:0">
+      <div><label for="cq1">Search player 1</label><input id="cq1" type="search" placeholder="Type a name" autocomplete="off"></div>
+      <div><label for="cs1">Player 1</label><select id="cs1"></select></div>
+      <div><label for="cq2">Search player 2</label><input id="cq2" type="search" placeholder="Type a name" autocomplete="off"></div>
+      <div><label for="cs2">Player 2</label><select id="cs2"></select></div>
+    </div>
+    <div class="chips"><button class="btn" id="cSwap">Swap players</button><button class="btn" id="cReset">Reset</button><button class="btn" id="cShare">Share comparison</button></div>
+    <div class="aform"><div class="full"><label for="cCode">Comparison code (share it, or paste one here)</label><input id="cCode" autocomplete="off"></div><div><button class="btn" id="cLoad" style="width:100%;height:46px">Load code</button></div></div>
+    <div id="cOut"></div>
+  </div>
+</section>
+
+<section class="wrap sec" id="packs">
+  <div class="sec-h"><h2>Upcoming packs</h2><span class="sample">Sample data</span></div>
+  <div class="packs" id="packList"></div>
+</section>
+
+<section class="wrap sec" id="news">
+  <div class="sec-h"><h2>Latest news</h2><span class="sample">Sample data</span></div>
+  <div class="news" id="newsList"></div>
+</section>
+
+<section class="wrap sec" id="tools">
+  <div class="sec-h"><h2>Tools</h2><p>Built in the next versions.</p></div>
+  <div class="tools" id="toolList"></div>
+</section>
+</main>
+
+<footer><div class="wrap">MallueFoot is a fan-made database and is not affiliated with KONAMI. Names and figures on this page are sample data until the live database is connected.</div></footer>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Player profile"><div class="prof panel" id="prof"></div></div>
+<div class="modal" id="admin" role="dialog" aria-modal="true" aria-label="Admin dashboard"><div class="prof panel" id="adm" style="max-width:980px"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- Sample data (replace with Firebase / admin data later) ---------- */
+var TYPES = {
+  epic:{n:"Epic",c:"epic",d:"Limited-time boosted cards"},
+  bt:{n:"Big Time",c:"bt",d:"High-rated headline cards"},
+  st:{n:"Show Time",c:"st",d:"Cards tied to recent form"},
+  potw:{n:"POTW",c:"potw",d:"Player of the Week"},
+  feat:{n:"Featured",c:"feat",d:"Event and campaign cards"},
+  std:{n:"Standard",c:"std",d:"Regular base cards"}
+};
+/* DEMO DATASET: every player below is fictional and is NOT official Konami data.
+   Each object maps to one Firestore document in a "players" collection later;
+   img will hold a Firebase Storage URL (empty = silhouette placeholder).
+   Row: [id, name, pos, ovr, type, club, nationality, age, height cm, foot, weak foot 1-4, playing style, skills, [PAC,SHO,PAS,DRI,DEF,PHY]] */
+var ROWS = [
+ [1,"R. Velasco","CF",104,"bt","Atlético Norte","Spain",27,184,"R",4,"Goal Poacher","Heading;First-time Shot;Acrobatic Finishing",[93,97,84,92,40,86]],
+ [2,"M. Tanaka","AMF",101,"epic","Tokyo Rovers","Japan",25,176,"R",3,"Creative Playmaker","One-touch Pass;Through Passing;Pinpoint Pass",[88,86,96,95,52,70]],
+ [3,"L. Okafor","LWF",99,"st","Lagos United","Nigeria",23,178,"L",4,"Roaming Flank","Double Touch;Knuckle Shot;Outside Curler",[98,90,82,94,38,76]],
+ [4,"D. Moreau","CB",97,"potw","Lyon Atlantique","France",29,189,"R",2,"Build Up","Man Marking;Blocker;Interception",[80,55,78,70,96,92]],
+ [5,"A. Rinaldi","CMF",98,"feat","Torino Blu","Italy",28,180,"R",3,"Box-to-Box","Long-range Shooting;Pinpoint Pass;Interception",[82,84,94,88,80,85]],
+ [6,"K. Silva","GK",96,"epic","Porto Mar","Portugal",30,192,"R",2,"Offensive Goalkeeper","GK Long Throw;GK Low Punt;GK High Punt",[60,40,72,45,95,84]],
+ [7,"J. Hartmann","RB",95,"st","Rhein Athletic","Germany",26,181,"R",3,"Offensive Full-back","Early Cross;Low Lofted Pass;Interception",[91,62,85,80,84,82]],
+ [8,"S. Mbaye","DMF",100,"bt","Dakar FC","Senegal",27,187,"R",3,"Anchor Man","Interception;Man Marking;Long-range Pass",[84,78,90,82,95,93]],
+ [9,"T. Brandt","CF",93,"std","Nordhavn FC","Denmark",24,190,"R",2,"Fox in the Box","Heading;First-time Shot",[84,91,72,80,36,88]],
+ [10,"E. Duarte","RWF",96,"epic","Rio Sol","Brazil",22,174,"L",4,"Prolific Winger","Double Touch;Scissors Feint;Outside Curler",[96,88,85,96,35,70]],
+ [11,"H. Park","LWF",94,"potw","Seoul Dragons","South Korea",25,177,"R",3,"Roaming Flank","Knuckle Shot;Marseille Turn",[94,86,82,90,40,74]],
+ [12,"N. Kovac","AMF",92,"std","Zagreb Crown","Croatia",31,179,"R",3,"Classic No. 10","Through Passing;One-touch Pass",[76,80,91,89,55,68]],
+ [13,"F. Alves","CMF",95,"st","Lisboa Verde","Portugal",27,178,"R",3,"Orchestrator","Pinpoint Pass;Through Passing;Interception",[80,82,93,89,78,80]],
+ [14,"C. Ortiz","DMF",93,"feat","Madrid Azul","Spain",26,185,"R",2,"Destroyer","Man Marking;Blocker;Long-range Pass",[78,70,85,78,92,90]],
+ [15,"B. Lindqvist","CB",94,"bt","Nordhavn FC","Sweden",28,192,"R",2,"Destroyer","Heading;Man Marking;Blocker",[74,50,70,66,95,94]],
+ [16,"V. Petrov","CB",91,"std","Sofia Eagles","Bulgaria",29,188,"L",2,"Build Up","Interception;Blocker",[72,48,74,64,92,90]],
+ [17,"A. Benali","LB",96,"epic","Casablanca Stars","Morocco",24,175,"L",3,"Offensive Full-back","Early Cross;Low Lofted Pass;Interception",[94,68,86,88,84,80]],
+ [18,"O. Fischer","LB",92,"std","Rhein Athletic","Germany",27,179,"L",2,"Full-back Finisher","Early Cross;Man Marking",[88,64,80,78,86,82]],
+ [19,"M. Costa","RB",94,"potw","Rio Sol","Brazil",25,176,"R",3,"Offensive Full-back","Early Cross;Interception",[92,66,84,86,85,80]],
+ [20,"G. Marino","GK",93,"std","Torino Blu","Italy",32,190,"R",2,"Defensive Goalkeeper","GK Low Punt;GK Long Throw",[58,38,68,42,92,82]],
+ [21,"P. Nguyen","RWF",97,"bt","Saigon Lions","Vietnam",23,172,"R",4,"Prolific Winger","Double Touch;Marseille Turn;Outside Curler",[97,89,84,95,34,68]],
+ [22,"D. Walker","CF",98,"st","Albion Park","England",26,188,"R",3,"Deep-lying Forward","Heading;First-time Shot;One-touch Pass",[89,95,83,88,42,90]],
+ [23,"I. Santos","CMF",91,"std","Porto Mar","Portugal",25,177,"R",2,"Box-to-Box","Pinpoint Pass;Interception",[79,76,87,84,76,78]],
+ [24,"Z. Hadid","AMF",99,"feat","Casablanca Stars","Morocco",26,177,"L",4,"Classic No. 10","Through Passing;Pinpoint Pass;One-touch Pass",[86,88,97,96,48,66]]
+];
+var DB = ROWS.map(function(r){var s=r[13];return {id:r[0],name:r[1],pos:r[2],ovr:r[3],type:r[4],club:r[5],nat:r[6],age:r[7],height:r[8],foot:r[9],weakFoot:r[10],style:r[11],skills:r[12].split(";"),pac:s[0],sho:s[1],pas:s[2],dri:s[3],def:s[4],phy:s[5],img:"",demo:true}});
+var PLAYERS = DB.filter(function(p){return p.id<=8}); /* homepage featured list */
+var NOW = new Date();
+function inDays(d,h){return new Date(NOW.getTime()+d*864e5+(h||0)*36e5)}
+var UPDATES = [
+  {tag:"Players",t:"New Epic card added to the database",p:"M. Tanaka, AMF, with a full skill list.",h:"1h ago"},
+  {tag:"Packs",t:"Next featured pack schedule confirmed",p:"Countdown now live in Upcoming packs.",h:"3h ago"},
+  {tag:"News",t:"Weekly POTW cards updated",p:"D. Moreau joins the POTW list.",h:"5h ago"},
+  {tag:"Players",t:"Stats corrected for 2 cards",p:"Passing and finishing values rechecked.",h:"8h ago"},
+  {tag:"Tools",t:"Progression builder preview planned",p:"Editable stat points arrive in version 2.",h:"Today"}
+];
+var PACKS = [
+  {n:"Epic Showcase Pack",d:"Boosted Epic cards from selected clubs.",at:inDays(2,3)},
+  {n:"Big Time Weekend Pack",d:"Headline Big Time cards, limited run.",at:inDays(5,10)},
+  {n:"Show Time Form Pack",d:"Cards matching this week's performances.",at:inDays(9,1)}
+];
+var NEWS = [
+  {tag:"Update",t:"What's new in the database",p:"Search, card types and daily updates are live on the homepage.",d:"Today"},
+  {tag:"Guide",t:"How progression points work",p:"A short explainer ahead of the builder tool.",d:"Yesterday"},
+  {tag:"Community",t:"Share your best builds",p:"Submissions open once accounts are added.",d:"2 days ago"}
+];
+var TOOLS = [
+  {n:"Progression Builder",p:"Edit stat points and see the final rating."},
+  {n:"Player Comparison",p:"Put two or three cards side by side."},
+  {n:"Admin Dashboard",p:"Add and edit players, images, skills and updates."},
+  {n:"Auto Updates",p:"Pull data from approved sources, with manual fallback."}
+];
+
+/* ---------- Helpers ---------- */
+var $ = function(id){return document.getElementById(id)};
+var SIL = '<svg viewBox="0 0 100 120" aria-hidden="true"><circle cx="50" cy="30" r="20"/><path d="M10 120c0-34 18-54 40-54s40 20 40 54z"/></svg>';
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.k);toast.k=setTimeout(function(){t.classList.remove("show")},2200)}
+function card(p){
+  var T=TYPES[p.type];
+  return '<button class="pc '+T.c+'" data-id="'+p.id+'" aria-label="'+esc(p.name)+', '+T.n+' card, rating '+p.ovr+'">'+
+    (p.demo?'<span class="demo">DEMO</span>':'')+'<div class="top"><div><div class="ovr">'+p.ovr+'</div><div class="pos">'+p.pos+'</div></div></div>'+
+    '<div class="fig">'+(p.img?'<img src="'+esc(p.img)+'" alt="" loading="lazy">':SIL)+'</div>'+
+    '<div class="nm">'+esc(p.name)+'</div><div class="tp">'+T.n+'</div>'+
+    '<div class="mini"><span><b>'+p.pac+'</b>PAC</span><span><b>'+p.sho+'</b>SHO</span><span><b>'+p.pas+'</b>PAS</span></div></button>';
+}
+
+/* ---------- Render ---------- */
+var activeType = "all", activeTag = "All";
+
+function renderGrid(){
+  var list = PLAYERS.filter(function(p){return activeType==="all"||p.type===activeType});
+  $("grid").innerHTML = list.length ? list.map(card).join("") : '<div class="empty panel" style="grid-column:1/-1">No players for this card type yet. Add one in the admin dashboard.</div>';
+}
+function renderTypes(){
+  $("types").innerHTML = '<button class="type panel" style="--c:var(--gold2)" data-t="all"><h3>All cards</h3><p>Show every type</p></button>' +
+    Object.keys(TYPES).map(function(k){var T=TYPES[k];return '<button class="type panel" style="--c:var(--'+k+')" data-t="'+k+'"><h3>'+T.n+'</h3><p>'+T.d+'</p></button>'}).join("");
+}
+function renderUpdates(){
+  var tags = ["All"].concat(UPDATES.map(function(u){return u.tag}).filter(function(v,i,a){return a.indexOf(v)===i}));
+  $("filters").innerHTML = tags.map(function(t){return '<button class="chip'+(t===activeTag?' on':'')+'" data-tag="'+t+'">'+t+'</button>'}).join("");
+  var list = UPDATES.filter(function(u){return activeTag==="All"||u.tag===activeTag});
+  $("updList").innerHTML = list.map(function(u){
+    return '<article><span class="tag">'+u.tag+'</span><div><h3>'+esc(u.t)+'</h3><p>'+esc(u.p)+'</p></div><time>'+u.h+'</time></article>';
+  }).join("");
+}
+function renderStatic(){
+  $("heroCard").innerHTML = PLAYERS[0]?card(PLAYERS[0]):'';
+  $("quick").innerHTML = Object.keys(TYPES).map(function(k){return '<button class="chip" data-t="'+k+'">'+TYPES[k].n+'</button>'}).join("");
+  $("packList").innerHTML = PACKS.map(function(p,i){
+    return '<div class="pack panel"><h3>'+esc(p.n)+'</h3><p>'+esc(p.d)+'</p><div class="cd" data-i="'+i+'"></div></div>';
+  }).join("");
+  $("newsList").innerHTML = NEWS.map(function(n){
+    return '<article class="panel"><span>'+n.tag+' · '+n.d+'</span><h3>'+esc(n.t)+'</h3><p>'+esc(n.p)+'</p></article>';
+  }).join("");
+  $("toolList").innerHTML = TOOLS.map(function(t){
+    var adm=t.n==="Admin Dashboard",pb=t.n==="Progression Builder";return '<div class="tool panel"><h3>'+t.n+'</h3><p>'+t.p+'</p><button class="btn" '+(adm?'data-admin="1">Open admin':pb?'data-go="builder">Open builder':t.n==="Player Comparison"?'data-go="compare">Open comparison':'data-soon="'+t.n+'">Coming next')+'</button></div>';
+  }).join("");
+  $("today").textContent = NOW.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("s1").firstChild.nodeValue = DB.length;
+  $("s2").firstChild.nodeValue = UPDATES.length;
+  $("s3").firstChild.nodeValue = PACKS.length;
+}
+function tick(){
+  var now = Date.now();
+  document.querySelectorAll(".cd").forEach(function(el){
+    var ms = Math.max(0, PACKS[el.dataset.i].at - now), s = Math.floor(ms/1000);
+    var parts = [["d",Math.floor(s/86400)],["h",Math.floor(s%86400/3600)],["m",Math.floor(s%3600/60)],["s",s%60]];
+    el.innerHTML = parts.map(function(x){return '<div>'+String(x[1]).padStart(2,"0")+'<small>'+x[0]+'</small></div>'}).join("");
+  });
+}
+
+/* ---------- Search ---------- */
+function search(){
+  var v = $("q").value.trim().toLowerCase(), box = $("results");
+  if(!v){box.classList.remove("show");return}
+  var hits = DB.filter(function(p){
+    return (p.name+" "+p.club+" "+TYPES[p.type].n+" "+p.pos).toLowerCase().indexOf(v)>-1;
+  });
+  box.innerHTML = hits.length ? hits.map(function(p){
+    return '<button data-id="'+p.id+'"><b>'+esc(p.name)+'</b><span>'+p.pos+' · '+TYPES[p.type].n+'</span><small>'+p.ovr+'</small></button>';
+  }).join("") : '<div class="empty">No match. Try a club, position or card type.</div>';
+  box.classList.add("show");
+}
+$("q").addEventListener("input", search);
+document.addEventListener("click", function(e){
+  if(!e.target.closest(".search")) $("results").classList.remove("show");
+  var c;
+  if((c=e.target.closest("[data-id]"))){
+    $("results").classList.remove("show");
+    openProfile(c.dataset.id);
+  } else if((c=e.target.closest("[data-t]"))){
+    activeType = c.dataset.t; renderGrid();
+    document.getElementById("players").scrollIntoView();
+  } else if((c=e.target.closest("[data-tag]"))){
+    activeTag = c.dataset.tag; renderUpdates();
+  } else if((c=e.target.closest("[data-go]"))){
+    document.getElementById(c.dataset.go).scrollIntoView();
+  } else if((c=e.target.closest("[data-cmp]"))){
+    closeProfile(); cmpPick(c.dataset.cmp);
+  } else if((c=e.target.closest("[data-build]"))){
+    closeProfile(); selectBuild(c.dataset.build,true);
+  } else if((c=e.target.closest("[data-admin]"))){
+    e.preventDefault(); openAdmin();
+  } else if((c=e.target.closest("[data-soon]"))){
+    toast(c.dataset.soon+" arrives in the next version.");
+  }
+});
+
+/* ---------- Nav ---------- */
+$("menu").addEventListener("click", function(){
+  var o = $("nav").classList.toggle("open"); this.setAttribute("aria-expanded", o);
+});
+$("nav").addEventListener("click", function(e){
+  if(e.target.tagName==="A"){
+    $("nav").classList.remove("open");
+    document.querySelectorAll("#nav a").forEach(function(a){a.classList.toggle("on",a===e.target)});
+  }
+});
+
+/* ---------- Player database ---------- */
+var POS = ["CF","LWF","RWF","AMF","CMF","DMF","CB","LB","RB","GK"];
+var SORTS = {"ovr-d":"Rating: high to low","ovr-a":"Rating: low to high","name-a":"Name: A to Z","name-d":"Name: Z to A"};
+var DEF = {q:"",type:"all",pos:"all",club:"all",nat:"all",sort:"ovr-d"};
+var F = Object.assign({}, DEF);
+var FMAP = {"f-q":"q","f-type":"type","f-pos":"pos","f-club":"club","f-nat":"nat","f-sort":"sort"};
+function uniq(k){return DB.map(function(p){return p[k]}).filter(function(v,i,a){return a.indexOf(v)===i}).sort()}
+function fill(id,first,items){$(id).innerHTML='<option value="all">'+first+'</option>'+items.map(function(i){return '<option value="'+esc(i[0])+'">'+esc(i[1])+'</option>'}).join("")}
+function initDB(){
+  fill("f-type","All card types",Object.keys(TYPES).map(function(k){return [k,TYPES[k].n]}));
+  fill("f-pos","All positions",POS.map(function(x){return [x,x]}));
+  refreshFilters();
+  $("f-sort").innerHTML=Object.keys(SORTS).map(function(k){return '<option value="'+k+'">'+SORTS[k]+'</option>'}).join("");
+  Object.keys(FMAP).forEach(function(id){$(id).addEventListener(id==="f-q"?"input":"change",function(){F[FMAP[id]]=this.value;renderDB()})});
+  $("f-reset").addEventListener("click",function(){F=Object.assign({},DEF);Object.keys(FMAP).forEach(function(id){$(id).value=F[FMAP[id]]});renderDB()});
+  $("modal").addEventListener("click",function(e){if(e.target===this||e.target.closest("#px"))closeProfile()});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")closeProfile()});
+  renderDB();
+}
+function renderDB(){
+  var q=F.q.trim().toLowerCase(), s=F.sort.split("-");
+  var list=DB.filter(function(p){return (!q||p.name.toLowerCase().indexOf(q)>-1)&&(F.type==="all"||p.type===F.type)&&(F.pos==="all"||p.pos===F.pos)&&(F.club==="all"||p.club===F.club)&&(F.nat==="all"||p.nat===F.nat)});
+  list.sort(function(a,b){var r=s[0]==="ovr"?a.ovr-b.ovr:a.name.localeCompare(b.name);if(s[1]==="d")r=-r;return r||a.name.localeCompare(b.name)});
+  $("dbCount").textContent=list.length+" of "+DB.length+(DB.some(function(p){return p.demo})?" demo players":" players");
+  $("dbGrid").innerHTML=list.length?list.map(card).join(""):'<div class="empty panel" style="grid-column:1/-1">No players match these filters. Change a filter or tap Reset filters.</div>';
+}
+function openProfile(id){
+  var p=DB.filter(function(x){return String(x.id)===String(id)})[0]; if(!p)return;
+  var T=TYPES[p.type];
+  var bars=[["PAC",p.pac],["SHO",p.sho],["PAS",p.pas],["DRI",p.dri],["DEF",p.def],["PHY",p.phy]].map(function(b){return '<div class="bar2"><span>'+b[0]+'</span><i><u style="width:'+b[1]+'%"></u></i><b>'+b[1]+'</b></div>'}).join("");
+  $("prof").style.setProperty("--c","var(--"+p.type+")");
+  $("prof").innerHTML='<button class="x" id="px" aria-label="Close profile">✕</button><div class="pgrid"><div>'+card(p)+'</div><div>'+
+    '<span class="sample">'+(p.demo?'Demo data · not official Konami data':liveLabel)+'</span><h2 style="margin-top:10px;font-size:38px">'+esc(p.name)+'</h2>'+
+    '<p style="color:var(--mute);margin:4px 0">'+T.n+' card · '+p.pos+' · '+esc(p.club)+'</p>'+
+    '<div class="info"><div><small>Overall</small>'+p.ovr+'</div><div><small>Nationality</small>'+esc(p.nat)+'</div><div><small>Age</small>'+p.age+'</div><div><small>Height</small>'+p.height+' cm</div><div><small>Preferred foot</small>'+(p.foot==="R"?"Right":"Left")+'</div><div><small>Weak foot accuracy</small>'+"★".repeat(p.weakFoot)+"☆".repeat(4-p.weakFoot)+'</div></div>'+
+    '<h3>Stats</h3>'+bars+'<h3>Playing style</h3><span class="pill">'+esc(p.style)+'</span>'+
+    '<button class="btn" data-cmp="'+p.id+'" style="margin:12px 8px 0 0">Compare</button><button class="btn" data-build="'+p.id+'" style="margin-top:12px">Open in Progression Builder</button><h3>Skills</h3>'+p.skills.map(function(k){return '<span class="pill">'+esc(k)+'</span>'}).join("")+'</div></div>';
+  $("modal").classList.add("show"); document.body.style.overflow="hidden"; $("modal").scrollTop=0; $("px").focus();
+}
+function closeProfile(){$("modal").classList.remove("show");document.body.style.overflow=""}
+
+/* ===== Firebase + Admin dashboard ===== */
+/* Paste your Firebase web config here (Firebase console > Project settings > Your apps > Web).
+   Leave apiKey empty to run in SANDBOX mode (nothing is saved). These values are public IDs, not secrets:
+   security comes from your Firestore and Storage rules. There is no admin password in this file. */
+var FIREBASE_CONFIG = {apiKey:'AIzaSyDCjz1dzLYrV5ryq369aoN73jfBiEX7ZrI',authDomain:'malluefoot.firebaseapp.com',projectId:'malluefoot',storageBucket:'malluefoot.firebasestorage.app',messagingSenderId:'358978277501',appId:'1:358978277501:web:ca578bf0eabdaec7ede114'};
+var FB = !!FIREBASE_CONFIG.apiKey, fb = {ready:false,un:[]};
+var A = {tab:'players',form:null,arm:null,user:null};
+var COLS = ['players','news','updates','packs'];
+var CL = {players:'Players',news:'News',updates:'Daily updates',packs:'Packs'};
+var DEMO = {players:DB,news:NEWS,updates:UPDATES,packs:PACKS}; /* demo data stays here, separate from live data */
+var LIVE = {players:[],news:[],updates:[],packs:[]}, ADMIN = {players:[],news:[],updates:[],packs:[]};
+var liveLabel = FB ? 'Live data \u00b7 fan-made, unofficial' : 'Sandbox data \u00b7 this tab only';
+var SCHEMA = {
+ players:[['name','Player name','text'],['ovr','Overall rating','number',40,110],['pos','Position','select',POS],['type','Card type','select',Object.keys(TYPES)],['club','Club','text'],['nat','Nationality','text'],['age','Age','number',15,50],['height','Height (cm)','number',150,215],['foot','Preferred foot','select',['R','L']],['weakFoot','Weak foot accuracy (1-4)','number',1,4],['style','Playing style','text'],['skills','Skills (comma separated, max 8)','text'],['pac','PAC','number',1,99],['sho','SHO','number',1,99],['pas','PAS','number',1,99],['dri','DRI','number',1,99],['def','DEF','number',1,99],['phy','PHY','number',1,99],['img','Card image (max 3 MB)','file']],
+ news:[['tag','Tag','text'],['t','Title','text'],['p','Text','textarea']],
+ updates:[['tag','Tag','text'],['t','Title','text'],['p','Text','textarea']],
+ packs:[['n','Pack name','text'],['d','Description','textarea'],['releaseAt','Release date and time','datetime-local']]
+};
+
+/* --- public data: live (published) data replaces demo data per section --- */
+function ago(ms){var m=Math.max(1,Math.round((Date.now()-ms)/6e4));return m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'}
+function fromDoc(c,x,id){
+  x.id=id;
+  if(c==='players'){if(!TYPES[x.type])x.type='std';x.skills=x.skills||[];x.demo=false;['ovr','pac','sho','pas','dri','def','phy','age','height'].forEach(function(k){x[k]=Number(x[k])||0});x.weakFoot=Math.min(4,Math.max(1,Number(x.weakFoot)||2));return x}
+  if(c==='packs')return {id:id,n:x.n,d:x.d,at:new Date(x.releaseAt)};
+  var ms=x.createdAt||Date.now();
+  return c==='news'?{id:id,tag:x.tag,t:x.t,p:x.p,d:ago(ms),ms:ms}:{id:id,tag:x.tag,t:x.t,p:x.p,h:ago(ms),ms:ms};
+}
+function sortLive(c){var L=LIVE[c];if(c==='packs')L.sort(function(a,b){return a.at-b.at});else if(c!=='players')L.sort(function(a,b){return b.ms-a.ms})}
+function setLabel(sel,on){document.querySelectorAll(sel+' .sample').forEach(function(el){if(!el.dataset.d)el.dataset.d=el.textContent;el.textContent=on?liveLabel:el.dataset.d})}
+function applyData(){
+  var up=FB||LIVE.players.length>0,lv=function(c){return FB||LIVE[c].length>0};
+  DB=up?LIVE.players:DEMO.players;
+  NEWS=lv('news')?LIVE.news:DEMO.news;
+  UPDATES=lv('updates')?LIVE.updates:DEMO.updates;
+  PACKS=lv('packs')?LIVE.packs:DEMO.packs;
+  PLAYERS=up?DB.slice().sort(function(a,b){return b.ovr-a.ovr}).slice(0,8):DB.filter(function(p){return p.id<=8});
+  setLabel('#players',up);setLabel('#database',up);setLabel('#packs',lv('packs'));setLabel('#news',lv('news'));
+  activeTag='All';
+  renderStatic();renderGrid();renderUpdates();refreshFilters();renderDB();bRefresh();cRefresh();tick();
+  if(!UPDATES.length)$('updList').innerHTML=`<div class='empty'>No updates published yet.</div>`;
+  if(!PACKS.length)$('packList').innerHTML=`<p class='note'>No packs published yet.</p>`;
+  if(!NEWS.length)$('newsList').innerHTML=`<p class='note'>No news published yet.</p>`;
+}
+function refreshFilters(){
+  [['f-club','club','All clubs'],['f-nat','nat','All nationalities']].forEach(function(f){
+    fill(f[0],f[2],uniq(f[1]).map(function(x){return [x,x]}));
+    $(f[0]).value=F[f[1]];
+    if($(f[0]).value!==F[f[1]]){F[f[1]]='all';$(f[0]).value='all'}
+  });
+}
+function sandboxSync(){
+  COLS.forEach(function(c){LIVE[c]=ADMIN[c].filter(function(i){return i.published}).map(function(i){return fromDoc(c,Object.assign({},i),i._id)});sortLive(c)});
+  applyData();renderAdmin();
+}
+function initData(){
+  if(!FB)return;
+  var start=function(){
+    fb.ready=true;
+    COLS.forEach(function(c){
+      MFB.watch(c,true,function(rows){LIVE[c]=rows.map(function(r){return fromDoc(c,r.data,r.id)});sortLive(c);applyData()},function(e){console.warn(c,e.code)});
+    });
+    MFB.onAuth(function(u){A.user=u;if(u)subAdmin();else unsubAdmin();renderAdmin()});
+  };
+  if(window.MFB)start();
+  else{
+    window.addEventListener('mfb-ready',start,{once:true});
+    window.addEventListener('mfb-fail',function(){FB=false;liveLabel='Sandbox data \u00b7 this tab only';toast('Firebase is not reachable here, so labeled demo data is shown in sandbox mode.');applyData()},{once:true});
+  }
+}
+function subAdmin(){
+  unsubAdmin();
+  fb.un=COLS.map(function(c){return MFB.watch(c,false,function(rows){
+    ADMIN[c]=rows.map(function(r){return Object.assign({_id:r.id},r.data)});renderAdmin();
+  },function(e){if(e.code==='permission-denied'){toast('This account is not an admin.');MFB.signOut()}})});
+}
+function unsubAdmin(){fb.un.forEach(function(u){u()});fb.un=[];COLS.forEach(function(c){ADMIN[c]=[]})}
+
+/* --- data operations (Firebase, or in-memory in sandbox mode) --- */
+function find(c,id){return ADMIN[c].filter(function(i){return i._id===id})[0]}
+function errMsg(e){return e&&e.code==='permission-denied'?'Permission denied: this account is not an admin.':(e&&e.message)||'Something went wrong'}
+function save(c,id,data){
+  data.updatedAt=Date.now();
+  if(FB)return MFB.save(c,id,data);
+  if(id)ADMIN[c]=ADMIN[c].map(function(i){return i._id===id?Object.assign({_id:id},data):i});
+  else ADMIN[c].unshift(Object.assign({_id:'s'+Date.now()},data));
+  sandboxSync();return Promise.resolve();
+}
+function setPub(c,id,v){
+  var p=FB?MFB.patch(c,id,{published:v,updatedAt:Date.now()}):(find(c,id).published=v,sandboxSync(),Promise.resolve());
+  return p.then(function(){toast(v?'Published. The public site is updated.':'Unpublished. Removed from the public site.')}).catch(function(e){toast(errMsg(e))});
+}
+function remove(c,id){
+  var it=find(c,id),p;
+  if(FB){
+    if(it&&it.img&&it.img.indexOf('firebasestorage')>-1)MFB.dropImage(it.img);
+    p=MFB.remove(c,id);
+  }else{ADMIN[c]=ADMIN[c].filter(function(i){return i._id!==id});sandboxSync();p=Promise.resolve()}
+  return p.then(function(){toast('Deleted')}).catch(function(e){toast(errMsg(e))});
+}
+function upload(file){
+  if(!file)return Promise.resolve(null);
+  if(!/^image\//.test(file.type)||file.size>3*1048576)return Promise.reject(new Error('Choose an image under 3 MB'));
+  if(!FB)return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=no;r.readAsDataURL(file)});
+  return MFB.upload(file);
+}
+
+/* --- admin UI --- */
+function toLocal(iso){var d=new Date(iso);if(isNaN(d))return '';d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)}
+function ttl(c,i){return c==='players'?i.name:c==='packs'?i.n:i.t}
+function meta(c,i){return c==='players'?i.pos+' \u00b7 '+(TYPES[i.type]?TYPES[i.type].n:i.type)+' \u00b7 '+i.ovr+' \u00b7 '+i.club:c==='packs'?new Date(i.releaseAt).toLocaleString():i.tag}
+function fld(f,it){
+  var k=f[0],v=it[k],t=f[2],id='a-'+k,h='';
+  if(k==='skills'&&Array.isArray(v))v=v.join(', ');
+  if(t==='datetime-local'&&v)v=toLocal(v);
+  v=v==null?'':v;
+  if(t==='select')h=`<select id='${id}'>${f[3].map(function(o){return `<option value='${o}'${o===v?' selected':''}>${esc(TYPES[o]?TYPES[o].n:o)}</option>`}).join('')}</select>`;
+  else if(t==='textarea')h=`<textarea id='${id}' maxlength='600' rows='4' required>${esc(v)}</textarea>`;
+  else if(t==='file')h=`<input id='${id}' type='file' accept='image/*'>${it.img?`<img class='thumb' src='${esc(it.img)}' alt=''>`:''}`;
+  else h=`<input id='${id}' type='${t}' value='${esc(v)}' maxlength='200'${f[5]?'':' required'}${t==='number'?` min='${f[3]}' max='${f[4]}' step='1'`:''}>`;
+  return `<div${t==='textarea'?" class='full'":''}><label for='${id}'>${f[1]}</label>${h}</div>`;
+}
+function renderAdmin(){
+  var el=$('adm');if(!el||!$('admin').classList.contains('show'))return;
+  var head=`<button class='x' data-a='close' aria-label='Close admin'>\u2715</button><h2 style='font-size:32px'>Admin dashboard</h2>`;
+  if(FB&&!fb.ready){el.innerHTML=head+`<p class='note'>Connecting to Firebase\u2026</p>`;return}
+  if(!A.user){
+    el.innerHTML=head+(FB?`<p class='note'>Sign in with your admin account.</p><form id='lf' class='aform'><div><label for='le'>Admin email</label><input id='le' type='email' autocomplete='username' required></div><div><label for='lp'>Password</label><input id='lp' type='password' autocomplete='current-password' required></div><div style='align-self:end'><button class='btn' style='width:100%;height:46px'>Sign in</button></div></form><p class='note' id='lm'></p>`:`<p class='note'>Sandbox mode: Firebase is not configured yet, so there is no real login and nothing is saved. Everything you add lives in this tab only and disappears on refresh. Paste your Firebase config in the code to switch on secure sign-in.</p><button class='btn' data-a='sandbox'>Enter sandbox mode</button>`);
+    return;
+  }
+  var top=`<p class='note'>${FB?`Signed in as ${esc(A.user.email)}. Your UID (for the security rules): <code>${esc(A.user.uid)}</code>`:'Sandbox mode (nothing is saved).'} <button class='btn sm' data-a='out'>Sign out</button></p><div class='tabs'>${COLS.map(function(c){return `<button class='chip${A.tab===c?' on':''}' data-a='tab' data-c='${c}'>${CL[c]}</button>`}).join('')}</div>`;
+  if(A.form){
+    var it=A.form.item;
+    el.innerHTML=head+top+`<h3>${A.form.id?'Edit':'Add'} ${CL[A.tab].toLowerCase()}</h3><form id='ef' class='aform'>${SCHEMA[A.tab].map(function(f){return fld(f,it)}).join('')}<label class='chk'><input type='checkbox' id='a-published'${it.published?' checked':''}> Publish now (visible to everyone)</label><div class='full'><button class='btn'>Save</button> <button type='button' class='btn' data-a='cancel'>Cancel</button></div></form>`;
+    return;
+  }
+  var items=ADMIN[A.tab].slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
+  el.innerHTML=head+top+`<button class='btn' data-a='add'>+ Add new</button><div style='margin-top:10px'>${items.map(function(i){return `<div class='row'><div><b>${esc(ttl(A.tab,i))}</b><small>${esc(meta(A.tab,i))}</small></div><span class='tag'>${i.published?'Published':'Draft'}</span><div class='acts'><button data-a='edit' data-id='${i._id}'>Edit</button><button data-a='pub' data-id='${i._id}'>${i.published?'Unpublish':'Publish'}</button><button class='danger' data-a='del' data-id='${i._id}'>${A.arm===i._id?'Tap again to delete':'Delete'}</button></div></div>`}).join('')||`<p class='note'>Nothing here yet. Tap Add new.</p>`}</div>`;
+}
+function saveForm(){
+  var c=A.tab,old=A.form.item,d={},file=null;
+  SCHEMA[c].forEach(function(f){
+    var k=f[0],e=$('a-'+k),v;
+    if(f[2]==='file'){file=e.files[0];return}
+    v=e.value.trim();
+    if(f[5]&&v===''){d[k]=null;return}
+    if(f[2]==='number')v=Number(v);
+    else if(k==='skills')v=v.split(',').map(function(s){return s.trim()}).filter(Boolean).slice(0,8);
+    else if(f[2]==='datetime-local')v=new Date(v).toISOString();
+    d[k]=v;
+  });
+  d.published=$('a-published').checked;d.demo=false;d.createdAt=old.createdAt||Date.now();
+  toast('Saving\u2026');
+  upload(file).then(function(url){
+    if(c==='players')d.img=url||old.img||'';
+    var base=Object.assign({},old);delete base._id;
+    return save(c,A.form.id,Object.assign(base,d));
+  }).then(function(){A.form=null;toast('Saved');renderAdmin()}).catch(function(e){toast(errMsg(e))});
+}
+function openAdmin(){$('admin').classList.add('show');document.body.style.overflow='hidden';$('admin').scrollTop=0;renderAdmin()}
+function closeAdmin(){$('admin').classList.remove('show');document.body.style.overflow=''}
+$('admin').addEventListener('click',function(e){
+  if(e.target===this){closeAdmin();return}
+  var b=e.target.closest('[data-a]');if(!b)return;
+  var a=b.dataset.a,id=b.dataset.id;
+  if(a==='close'){closeAdmin();return}
+  else if(a==='tab'){A.tab=b.dataset.c;A.form=null;A.arm=null}
+  else if(a==='add')A.form={id:null,item:{}};
+  else if(a==='edit')A.form={id:id,item:find(A.tab,id)||{}};
+  else if(a==='cancel')A.form=null;
+  else if(a==='pub'){setPub(A.tab,id,!find(A.tab,id).published);return}
+  else if(a==='del'){if(A.arm!==id)A.arm=id;else{A.arm=null;remove(A.tab,id);return}}
+  else if(a==='out'){if(FB)MFB.signOut();else A.user=null;A.form=null}
+  else if(a==='sandbox')A.user={email:'sandbox'};
+  renderAdmin();
+});
+$('admin').addEventListener('submit',function(e){
+  e.preventDefault();
+  if(e.target.id==='lf'){$('lm').textContent='Signing in\u2026';MFB.signIn($('le').value.trim(),$('lp').value).catch(function(){$('lm').textContent='Sign in failed. Check your email and password.'})}
+  else if(e.target.id==='ef')saveForm();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAdmin()});
+
+/* ===== Progression Builder =====
+   CONFIRMED (community guides): points are spent per category, each level adds +1 to that category's stats, higher levels cost more.
+   NOT CONFIRMED: exact costs, per-card limits, overall rating formula. These are assumptions below, editable in the UI, and every
+   rating shown is an ESTIMATE. Position priorities come from community guides, not from Konami. */
+var BC=[['sho','Shooting'],['pas','Passing'],['dri','Dribbling'],['dex','Dexterity'],['low','Lower body strength'],['aer','Aerial strength'],['def','Defending']];
+var PRI={CF:[['dex','sho'],['dri','aer','low']],LWF:[['dri','dex'],['low','sho','pas']],RWF:[['dri','dex'],['low','sho','pas']],AMF:[['dri','pas'],['dex','low','sho']],CMF:[['low','pas','dri','def'],['dex']],DMF:[['def','low'],['pas','dri','aer']],CB:[['def','aer'],['low','dex']],LB:[['low','dex','def'],['pas','dri','aer']],RB:[['low','dex','def'],['pas','dri','aer']]};
+var PRESET={std:[12,12],feat:[18,15],epic:[24,18],bt:[28,20],st:[20,16],potw:[16,14]}; /* placeholders: [points, max level per category] */
+var B={id:null,lv:{},pts:12,cap:12,tier:5,k:0.2,obs:''};
+function bPlayer(){return DB.filter(function(x){return String(x.id)===String(B.id)})[0]}
+function bBase(p){return {sho:p.sho,pas:p.pas,dri:p.dri,def:p.def,dex:Math.round((p.dri+p.pac)/2),low:Math.round((p.pac+p.phy)/2),aer:p.phy}}
+function bW(p,c){var r=PRI[p.pos];return !r?0:r[0].indexOf(c)>-1?1:r[1].indexOf(c)>-1?0.5:0.15}
+function stepCost(l){return l<B.tier?1:2}
+function bSpent(){var s=0;BC.forEach(function(c){for(var i=0;i<B.lv[c[0]];i++)s+=stepCost(i)});return s}
+function bRem(){return B.pts-bSpent()}
+function bResetLv(){BC.forEach(function(c){B.lv[c[0]]=0})}
+function bCan(c){var l=B.lv[c];return l<B.cap&&bBase(bPlayer())[c]+l<99&&bRem()>=stepCost(l)}
+function bEst(p){var s=0;BC.forEach(function(c){s+=bW(p,c[0])*B.lv[c[0]]});return p.ovr+Math.round(B.k*s)}
+function fillSel(){
+  var q=$('bQ').value.trim().toLowerCase();
+  var l=DB.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return b.ovr-a.ovr});
+  $('bSel').innerHTML=l.map(function(p){return `<option value='${esc(p.id)}'>${esc(p.name)} \u00b7 ${p.pos} \u00b7 ${TYPES[p.type].n} \u00b7 ${p.ovr}</option>`}).join('')||`<option value=''>No match</option>`;
+  if(B.id!=null)$('bSel').value=String(B.id);
+}
+function selectBuild(id,scroll){
+  var p=DB.filter(function(x){return String(x.id)===String(id)})[0];if(!p)return;
+  B.id=p.id;var pr=PRESET[p.type]||PRESET.std;B.pts=pr[0];B.cap=pr[1];B.tier=5;B.k=0.2;B.obs='';bResetLv();
+  $('bQ').value='';fillSel();bRender();
+  if(scroll)$('builder').scrollIntoView();
+}
+function bAuto(){
+  var p=bPlayer();if(!PRI[p.pos])return;bResetLv();
+  for(var g=0;g<1000;g++){
+    var best=null,bs=0;
+    BC.forEach(function(c){if(!bCan(c[0]))return;var s=bW(p,c[0])/(B.lv[c[0]]+1);if(s>bs){bs=s;best=c[0]}});
+    if(!best)break;B.lv[best]++;
+  }
+  bRender();
+}
+function bCode(){return 'MF1.'+btoa(JSON.stringify({i:B.id,l:BC.map(function(c){return B.lv[c[0]]}),p:B.pts,c:B.cap,t:B.tier,k:B.k}))}
+function bApply(s){
+  var o;try{o=JSON.parse(atob(String(s).trim().replace(/^MF1\./,'')))}catch(e){return 'That build code is not valid.'}
+  var p=DB.filter(function(x){return String(x.id)===String(o.i)})[0];
+  if(!p)return 'That player is not in the current database.';
+  if(!Array.isArray(o.l)||o.l.length!==7)return 'That build code is not valid.';
+  var n=function(v,a,b){v=Number(v);return isFinite(v)&&v>=a&&v<=b?v:null};
+  var pts=n(o.p,0,200),cap=n(o.c,1,40),tier=n(o.t,1,40),k=n(o.k,0,1),lv=o.l.map(function(v){return n(v,0,40)});
+  if(pts===null||cap===null||tier===null||k===null||lv.indexOf(null)>-1)return 'That build code is not valid.';
+  var old=JSON.stringify([B.id,B.lv,B.pts,B.cap,B.tier,B.k]);
+  B.id=p.id;B.pts=pts;B.cap=cap;B.tier=tier;B.k=k;BC.forEach(function(c,i){B.lv[c[0]]=lv[i]});
+  if(bRem()<0||BC.some(function(c){return B.lv[c[0]]>B.cap})){var r=JSON.parse(old);B.id=r[0];B.lv=r[1];B.pts=r[2];B.cap=r[3];B.tier=r[4];B.k=r[5];return 'That build does not fit its own point rules.'}
+  return '';
+}
+function bSaved(){try{return JSON.parse(localStorage.getItem('mf_builds')||'[]')}catch(e){return []}}
+function bStore(a){try{localStorage.setItem('mf_builds',JSON.stringify(a));return true}catch(e){toast('Saving is not available in this browser mode');return false}}
+function bRender(){
+  var p=bPlayer();if(!p)return;
+  var kc=$('bCode')?$('bCode').value:'',kn=$('bName')?$('bName').value:'';
+  $('bCard').innerHTML=card(p);
+  if(!PRI[p.pos]){$('bMain').innerHTML=`<p class='note'>Goalkeepers use separate GK categories that this version does not support yet. Choose an outfield player.</p>`;return}
+  var b=bBase(p),r=bRem(),pr=PRI[p.pos],est=bEst(p);
+  var rows=BC.map(function(c){
+    var k=c[0],l=B.lv[k],fin=Math.min(99,b[k]+l),tag=pr[0].indexOf(k)>-1?'Key':pr[1].indexOf(k)>-1?'Secondary':'';
+    return `<div class='cat'><div><b>${c[1]}</b>${tag?`<span class='prio'>${tag}</span>`:''}<div class='bar2' style='grid-template-columns:1fr 70px;margin:4px 0 0'><i><u style='width:${fin}%'></u></i><span>${b[k]} \u2192 <b>${fin}</b></span></div></div><div class='ctl'><button data-bc='${k}' data-bd='-1' aria-label='Remove a level from ${c[1]}'${l<1?' disabled':''}>\u2212</button><b>${l}</b><button data-bc='${k}' data-bd='1' aria-label='Add a level to ${c[1]}'${bCan(k)?'':' disabled'}>+</button></div></div>`;
+  }).join('');
+  var list=bSaved().map(function(s,i){return `<div class='bsave'><span><b>${esc(s.n)}</b> <small class='note'>${esc(s.pn)} \u00b7 est. ${s.est}</small></span><span class='acts'><button data-ba='open' data-bi='${i}'>Load</button><button class='danger' data-ba='del' data-bi='${i}'>Delete</button></span></div>`}).join('')||`<p class='note'>No saved builds yet.</p>`;
+  $('bMain').innerHTML=`<div style='display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px'><div><small class='note'>Points remaining</small><div class='rem'>${r}<small> / ${B.pts}</small></div></div><div style='text-align:right'><span class='tag'>ESTIMATE \u00b7 UNVERIFIED</span><div class='est'>${est}</div><small class='note'>Card rating ${p.ovr} before points${p.demo?' (demo)':''}</small></div></div>
+<div class='chips'><button class='btn' data-ba='auto'>Auto build</button><button class='btn' data-ba='reset'>Reset</button></div>
+<p class='note'>Auto build is MallueFoot's own helper using community position guides. It is not the in-game Auto-Allocate. Base category values are derived from the card's summary stats.</p>
+${rows}
+<details class='ass'><summary>Rules and assumptions (editable)</summary><p class='note'>Replace these with the values shown on your card in game. Cost model: each level costs 1 point below the threshold and 2 points from it. This pattern comes from an older community guide and may be outdated.</p><div class='aform'><div><label for='bPts'>Points available</label><input id='bPts' type='number' min='0' max='200' value='${B.pts}'></div><div><label for='bCap'>Max level per category</label><input id='bCap' type='number' min='1' max='40' value='${B.cap}'></div><div><label for='bTier'>2-point cost starts at level</label><input id='bTier' type='number' min='1' max='40' value='${B.tier}'></div><div><label for='bK'>Rating per weighted level</label><input id='bK' type='number' min='0' max='1' step='0.05' value='${B.k}'></div></div></details>
+<div class='aform'><div><label for='bObs'>In-game overall you see (optional)</label><input id='bObs' type='number' min='40' max='120' value='${esc(B.obs)}'></div><div style='align-self:end'><p class='note' id='bCmp' style='margin:0'></p></div></div>
+<h3 style='font-size:22px;margin:14px 0 6px'>Save and share</h3>
+<div class='aform'><div><label for='bName'>Build name</label><input id='bName' maxlength='40' placeholder='My ${esc(p.name)} build'></div><div style='align-self:end'><button class='btn' data-ba='save' style='width:100%;height:46px'>Save build</button></div><div class='full'><label for='bCode'>Build code (share it, or paste one here)</label><input id='bCode' autocomplete='off'></div><div><button class='btn' data-ba='share' style='width:100%;height:46px'>Share build</button></div><div><button class='btn' data-ba='load' style='width:100%;height:46px'>Load code</button></div></div>
+<h3 style='font-size:22px;margin:14px 0 6px'>Saved builds</h3>${list}`;
+  $('bCode').value=kc;$('bName').value=kn;bCmp();
+}
+function bCmp(){
+  var p=bPlayer(),o=Number(B.obs),el=$('bCmp');if(!el||!p)return;
+  el.textContent=B.obs===''||!isFinite(o)?'Enter your in-game overall to compare it with the estimate.':'Estimate '+bEst(p)+' vs in-game '+o+' (difference '+(bEst(p)-o)+'). The in-game value is the verified one; adjust the assumptions to match.';
+}
+function bRefresh(){
+  if(!$('bSel'))return;
+  if(!DB.length){B.id=null;fillSel();$('bCard').innerHTML='';$('bMain').innerHTML=`<p class='note'>No players are published yet.</p>`;return}
+  fillSel();
+  if(!bPlayer()){var f=DB.slice().sort(function(a,b){return b.ovr-a.ovr}).filter(function(x){return PRI[x.pos]})[0]||DB[0];selectBuild(f.id,false);return}
+  bRender();
+}
+function bInit(){
+  $('bQ').addEventListener('input',fillSel);
+  $('bSel').addEventListener('change',function(){if(this.value)selectBuild(this.value,false)});
+  $('bMain').addEventListener('input',function(e){if(e.target.id==='bObs'){B.obs=e.target.value;bCmp()}});
+  $('bMain').addEventListener('change',function(e){
+    var m={bPts:['pts',0,200],bCap:['cap',1,40],bTier:['tier',1,40],bK:['k',0,1]},d=m[e.target.id];if(!d)return;
+    var v=Number(e.target.value);if(!isFinite(v))return;B[d[0]]=Math.min(d[2],Math.max(d[1],v));
+    if(bRem()<0||BC.some(function(c){return B.lv[c[0]]>B.cap})){bResetLv();toast('Rules changed, so the build was reset.')}
+    bRender();
+  });
+  $('bMain').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;
+    var c=b.dataset.bc,a=b.dataset.ba,p=bPlayer();
+    if(c){var d=Number(b.dataset.bd);if(d>0&&bCan(c))B.lv[c]++;else if(d<0&&B.lv[c]>0)B.lv[c]--;bRender();return}
+    if(a==='auto')bAuto();
+    else if(a==='reset'){bResetLv();bRender()}
+    else if(a==='save'){
+      var l=bSaved();l.unshift({n:($('bName').value.trim()||p.name+' build').slice(0,40),pn:p.name,est:bEst(p),code:bCode()});
+      if(bStore(l.slice(0,20))){toast('Build saved on this device');$('bName').value='';bRender()}
+    }else if(a==='share'){
+      var code=bCode();$('bCode').value=code;$('bCode').select();
+      if(navigator.share)navigator.share({title:'MallueFoot build',text:'MallueFoot build for '+p.name+' (estimate, unofficial): '+code}).catch(function(){});
+      else if(navigator.clipboard)navigator.clipboard.writeText(code).then(function(){toast('Build code copied')},function(){toast('Copy the code from the box')});
+      else toast('Copy the code from the box');
+    }else if(a==='load'){
+      var er=bApply($('bCode').value);if(er){toast(er);return}
+      $('bQ').value='';fillSel();$('bCode').value='';bRender();toast('Build loaded');
+    }else if(a==='open'){
+      var s=bSaved()[Number(b.dataset.bi)];if(!s)return;
+      var er2=bApply(s.code);if(er2){toast(er2);return}
+      $('bQ').value='';fillSel();bRender();toast('Build loaded');
+    }else if(a==='del'){var l2=bSaved();l2.splice(Number(b.dataset.bi),1);if(bStore(l2))bRender()}
+  });
+  bRefresh();
+}
+
+/* ===== Player comparison =====
+   Uses stored values only. Detailed attributes are optional fields named a_<key> on each player document
+   (e.g. a_oa, a_bc, a_g1), added in the Admin Dashboard; goalkeeper stats are a_g1..a_g5. Missing values stay empty and show a dash. */
+var ATTR=[['oa','Offensive Awareness'],['bc','Ball Control'],['dr','Dribbling'],['tp','Tight Possession'],['lp','Low Pass'],['fp','Lofted Pass'],['fi','Finishing'],['he','Heading'],['sp','Speed'],['ac','Acceleration'],['kp','Kicking Power'],['ju','Jump'],['pc','Physical Contact'],['ba','Balance'],['da','Defensive Awareness'],['de','Defensive Engagement'],['ta','Tackling'],['ag','Aggression']];
+var GKA=[['g1','GK Awareness'],['g2','GK Catching'],['g3','GK Clearing'],['g4','GK Reflexes'],['g5','GK Reach']];
+var SUMM=[['pac','PAC'],['sho','SHO'],['pas','PAS'],['dri','DRI'],['def','DEF'],['phy','PHY']];
+var GRP=[['Attacking',['oa','bc','dr','tp','lp','fp','fi','he']],['Athleticism',['sp','ac','kp','ju','pc','ba']],['Defending',['da','de','ta','ag']]];
+var AL={};ATTR.concat(GKA).forEach(function(x){AL[x[0]]=x[1]});
+SCHEMA.players.splice.apply(SCHEMA.players,[SCHEMA.players.length-1,0].concat(ATTR.concat(GKA).map(function(a){return ['a_'+a[0],a[1]+' (optional)','number',1,99,1]})));
+var C={a:null,b:null};
+function av(p,k){var v=p['a_'+k];if(v==null||v==='')return null;v=Number(v);return isFinite(v)?v:null}
+function sv(p,k){var v=Number(p[k]);return isFinite(v)&&v>0?v:null}
+function cp(n){return DB.filter(function(x){return String(x.id)===String(C[n])})[0]}
+function cFill(n){
+  var k=n==='1'?'a':'b',q=$('cq'+n).value.trim().toLowerCase();
+  var l=DB.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1||String(p.id)===String(C[k])}).sort(function(a,b){return b.ovr-a.ovr});
+  $('cs'+n).innerHTML=l.map(function(p){return `<option value='${esc(p.id)}'>${esc(p.name)} \u00b7 ${p.pos} \u00b7 ${TYPES[p.type].n} \u00b7 ${p.ovr}</option>`}).join('')||`<option value=''>No match</option>`;
+  if(C[k]!=null)$('cs'+n).value=String(C[k]);
+}
+function cDefault(){var l=DB.slice().sort(function(a,b){return b.ovr-a.ovr});C.a=l[0]?l[0].id:null;C.b=l[1]?l[1].id:C.a}
+function cAll(){cFill('1');cFill('2');cRender()}
+function cmpPick(id){if(!DB.filter(function(x){return String(x.id)===String(id)})[0])return;if(String(C.b)===String(id))C.b=C.a;C.a=id;$('cq1').value='';$('cq2').value='';cAll();$('compare').scrollIntoView()}
+function cRow(l,x,y){var n=x==null&&y==null,w=x!=null&&y!=null&&x!==y?(x>y?1:2):0;return `<div class='cr${n?' none':''}'><div class='v${w===1?' win':''}'>${x==null?'\u2014':x}</div><div class='l'>${l}</div><div class='v${w===2?' win':''}'>${y==null?'\u2014':y}</div></div>`}
+function cTxt(l,x,y){return `<div class='cr'><div class='v' style='font-size:16px'>${esc(x)}</div><div class='l'>${l}</div><div class='v' style='font-size:16px'>${esc(y)}</div></div>`}
+function radar(a,b){
+  var cx=130,cy=130,R=88,n=SUMM.length;
+  function pt(i,f){var g=-Math.PI/2+i*2*Math.PI/n;return [(cx+R*f*Math.cos(g)).toFixed(1),(cy+R*f*Math.sin(g)).toFixed(1)]}
+  function poly(p){return SUMM.map(function(s,i){return pt(i,(sv(p,s[0])||0)/99).join(',')}).join(' ')}
+  var g='';[0.25,0.5,0.75,1].forEach(function(f){g+=`<polygon points='${SUMM.map(function(s,i){return pt(i,f).join(',')}).join(' ')}' style='fill:none;stroke:var(--line)'/>`});
+  var ax=SUMM.map(function(s,i){var e=pt(i,1),t=pt(i,1.2);return `<line x1='${cx}' y1='${cy}' x2='${e[0]}' y2='${e[1]}' style='stroke:var(--line)'/><text x='${t[0]}' y='${Number(t[1])+4}' text-anchor='middle'>${s[1]}</text>`}).join('');
+  return `<svg class='rad' viewBox='0 0 260 260' role='img' aria-label='Radar chart of the six summary stats'>${g}${ax}<polygon points='${poly(a)}' style='fill:#d4af3733;stroke:var(--gold);stroke-width:2'/><polygon points='${poly(b)}' style='fill:#2f8bff33;stroke:var(--st);stroke-width:2'/></svg>`;
+}
+function pills(l){return l.length?l.map(function(k){return `<span class='pill'>${esc(k)}</span>`}).join(''):`<span class='note'>None</span>`}
+function cRender(){
+  var a=cp('a'),b=cp('b'),el=$('cOut');
+  if(!a||!b){el.innerHTML=`<p class='note'>Choose two players to compare.</p>`;return}
+  $('cmpLabel').textContent=(a.demo||b.demo)?'Demo data \u00b7 not official Konami data':liveLabel;
+  var cats=[{n:'Overall rating',x:a.ovr,y:b.ovr}],miss=0,tot=0;
+  var info=cRow('Overall',a.ovr,b.ovr)+cTxt('Position',a.pos,b.pos)+cTxt('Card type',TYPES[a.type].n,TYPES[b.type].n)+cTxt('Club',a.club,b.club)+cTxt('Nationality',a.nat,b.nat)+cTxt('Age',a.age||'\u2014',b.age||'\u2014')+cTxt('Height',a.height?a.height+' cm':'\u2014',b.height?b.height+' cm':'\u2014')+cTxt('Preferred foot',a.foot==='L'?'Left':'Right',b.foot==='L'?'Left':'Right')+cRow('Weak foot accuracy (1-4)',a.weakFoot||null,b.weakFoot||null);
+  var sum=SUMM.map(function(s){var x=sv(a,s[0]),y=sv(b,s[0]);cats.push({n:s[1],x:x,y:y});return cRow(s[1],x,y)}).join('');
+  var groups=GRP.slice();if(a.pos==='GK'||b.pos==='GK')groups.push(['Goalkeeping',GKA.map(function(x){return x[0]})]);
+  var det=groups.map(function(g){
+    var xs=[],ys=[],h=g[1].map(function(k){var x=av(a,k),y=av(b,k);tot++;if(x==null||y==null)miss++;else{xs.push(x);ys.push(y)}return cRow(AL[k],x,y)}).join('');
+    var m=function(l){return l.length?Math.round(l.reduce(function(s,v){return s+v},0)/l.length*10)/10:null};
+    cats.push({n:g[0],x:m(xs),y:m(ys),avg:1});
+    return `<div class='cg'>${g[0]}</div>${h}`;
+  }).join('');
+  var sa=a.skills||[],sb=b.skills||[];
+  var both=sa.filter(function(k){return sb.indexOf(k)>-1}),oa=sa.filter(function(k){return sb.indexOf(k)<0}),ob=sb.filter(function(k){return sa.indexOf(k)<0});
+  var wa=0,wb=0,ti=0,ea=null,eb=null;
+  var win=cats.map(function(c){
+    if(c.x==null||c.y==null)return `<div class='bsave'><span>${c.n}${c.avg?' (average of shared values)':''}</span><span class='note'>No data</span></div>`;
+    var d=Math.round((c.x-c.y)*10)/10;
+    if(d>0){wa++;if(!ea||d>ea.d)ea={n:c.n,d:d}}else if(d<0){wb++;if(!eb||-d>eb.d)eb={n:c.n,d:-d}}else ti++;
+    return `<div class='bsave'><span>${c.n}${c.avg?' (average of shared values)':''}</span><b style='color:var(--gold2)'>${d>0?esc(a.name)+' +'+d:d<0?esc(b.name)+' +'+(-d):'Tie'}</b></div>`;
+  }).join('');
+  var total=wa+wb+ti;
+  var verdict=wa===wb?`Too close to call: ${wa} wins each${ti?', '+ti+' tied':''}.`:`${esc(wa>wb?a.name:b.name)} leads, winning ${Math.max(wa,wb)} of ${total} categories with data.`;
+  var edge=(ea?` ${esc(a.name)}'s biggest edge: ${ea.n} (+${ea.d}).`:'')+(eb?` ${esc(b.name)}'s biggest edge: ${eb.n} (+${eb.d}).`:'');
+  var note=tot?(miss?` ${miss} of ${tot} detailed attributes were skipped because at least one player has no stored value.`:' All detailed attributes were compared.'):'';
+  el.innerHTML=`<div class='cmpgrid'>${card(a)}${card(b)}</div>
+<div class='cr' style='border:0'><div class='v win' style='font-size:20px'>${esc(a.name)}</div><div class='l'>vs</div><div class='v' style='font-size:20px;color:var(--st)'>${esc(b.name)}</div></div>
+${info}
+<div class='cg'>Radar (summary stats)</div>${radar(a,b)}
+<p class='note' style='text-align:center'><b style='color:var(--gold)'>\u25cf</b> ${esc(a.name)} &nbsp; <b style='color:var(--st)'>\u25cf</b> ${esc(b.name)}</p>
+<div class='cg'>Summary stats</div>${sum}
+${det}
+${tot?(miss===tot?`<p class='note'>No detailed attributes are stored for this pair yet. An admin can add them when editing a player.</p>`:''):''}
+<div class='cg'>Playing style and skills</div>${cTxt('Playing style',a.style||'\u2014',b.style||'\u2014')}
+<p class='note' style='margin:10px 0 4px'>Shared skills</p>${pills(both)}
+<p class='note' style='margin:10px 0 4px'>Only ${esc(a.name)}</p>${pills(oa)}
+<p class='note' style='margin:10px 0 4px'>Only ${esc(b.name)}</p>${pills(ob)}
+<div class='cg'>Category winners</div>${win}
+<div class='cg'>Summary</div><div class='panel' style='padding:14px'><b>${verdict}</b><p class='note'>${edge}${note} Ratings alone do not show playing style fit or in-game form.</p></div>`;
+}
+function cRefresh(){if(!$('cs1'))return;if(!cp('a')||!cp('b'))cDefault();cAll()}
+function cInit(){
+  ['1','2'].forEach(function(n){
+    $('cq'+n).addEventListener('input',function(){cFill(n)});
+    $('cs'+n).addEventListener('change',function(){if(this.value){C[n==='1'?'a':'b']=this.value;cRender()}});
+  });
+  $('cSwap').addEventListener('click',function(){var t=C.a;C.a=C.b;C.b=t;cAll()});
+  $('cReset').addEventListener('click',function(){$('cq1').value='';$('cq2').value='';$('cCode').value='';cDefault();cAll()});
+  $('cShare').addEventListener('click',function(){
+    var code='MC1.'+btoa(JSON.stringify({a:C.a,b:C.b})),x=cp('a'),y=cp('b');$('cCode').value=code;$('cCode').select();
+    if(navigator.share)navigator.share({title:'MallueFoot comparison',text:'MallueFoot comparison: '+x.name+' vs '+y.name+' (unofficial data) '+code}).catch(function(){});
+    else if(navigator.clipboard)navigator.clipboard.writeText(code).then(function(){toast('Comparison code copied')},function(){toast('Copy the code from the box')});
+    else toast('Copy the code from the box');
+  });
+  $('cLoad').addEventListener('click',function(){
+    var o;try{o=JSON.parse(atob($('cCode').value.trim().replace(/^MC1\./,'')))}catch(e){toast('That comparison code is not valid.');return}
+    var ok=function(id){return DB.filter(function(x){return String(x.id)===String(id)})[0]};
+    if(!o||!ok(o.a)||!ok(o.b)){toast('One of those players is not in the current database.');return}
+    C.a=o.a;C.b=o.b;$('cq1').value='';$('cq2').value='';cAll();toast('Comparison loaded');
+  });
+  cDefault();cAll();
+}
+
+if(FB){DB=[];PLAYERS=[];NEWS=[];UPDATES=[];PACKS=[]} /* with Firebase on, demo data is never shown */
+renderStatic(); renderTypes(); renderGrid(); renderUpdates(); initDB(); bInit(); cInit(); initData(); if(FB)applyData(); tick(); setInterval(tick,1000);
+</script>
+<script type="module">
+/* Firebase modular SDK (v10). Runs only when FIREBASE_CONFIG.apiKey is filled in above.
+   All Firestore and Auth calls live here; the rest of the page talks to window.MFB. */
+if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey){
+  try{
+    const base='https://www.gstatic.com/firebasejs/13.5.0/';
+    const [{initializeApp},A,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+    const app=initializeApp(window.FIREBASE_CONFIG),auth=A.getAuth(app),db=F.getFirestore(app);
+    let stg=null;
+    const storage=async()=>{if(!stg){const S=await import(base+'firebase-storage.js');stg={S,s:S.getStorage(app)}}return stg};
+    window.MFB={
+      watch(col,publishedOnly,ok,err){
+        const q=publishedOnly?F.query(F.collection(db,col),F.where('published','==',true)):F.collection(db,col);
+        return F.onSnapshot(q,s=>ok(s.docs.map(d=>({id:d.id,data:d.data()}))),err);
+      },
+      save:(col,id,data)=>id?F.setDoc(F.doc(db,col,id),data):F.addDoc(F.collection(db,col),data),
+      patch:(col,id,p)=>F.updateDoc(F.doc(db,col,id),p),
+      remove:(col,id)=>F.deleteDoc(F.doc(db,col,id)),
+      signIn:(e,p)=>A.signInWithEmailAndPassword(auth,e,p),
+      signOut:()=>A.signOut(auth),
+      onAuth:cb=>A.onAuthStateChanged(auth,cb),
+      async upload(file){const {S,s}=await storage();const r=S.ref(s,'players/'+Date.now()+'-'+file.name.replace(/[^\w.-]/g,'_'));await S.uploadBytes(r,file);return S.getDownloadURL(r)},
+      async dropImage(url){try{const {S,s}=await storage();await S.deleteObject(S.ref(s,url))}catch(e){}}
+    };
+    window.dispatchEvent(new Event('mfb-ready'));
+  }catch(e){console.warn(e);window.dispatchEvent(new Event('mfb-fail'))}
+}
+</script>
+</body>
+</html>
