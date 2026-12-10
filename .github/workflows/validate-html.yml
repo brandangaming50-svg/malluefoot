@@ -21,11 +21,11 @@ jobs:
           count = 0
           for html in files:
               text = html.read_text(encoding="utf-8")
-              for i, match in enumerate(re.finditer(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", text, re.I)):
+              for match in re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script>", text, re.I):
                   attrs, code = match.group(1), match.group(2)
-                  if re.search(r"\\bsrc\\s*=", attrs, re.I) or not code.strip():
+                  if re.search(r"\bsrc\s*=", attrs, re.I) or not code.strip():
                       continue
-                  suffix = ".mjs" if re.search(r'type\\s*=\\s*["\\']module["\\']', attrs, re.I) else ".js"
+                  suffix = ".mjs" if re.search(r"""type\s*=\s*["']module["']""", attrs, re.I) else ".js"
                   with tempfile.NamedTemporaryFile("w", suffix=suffix, encoding="utf-8", delete=False) as f:
                       f.write(code)
                       path = f.name
