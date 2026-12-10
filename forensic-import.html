@@ -35,6 +35,7 @@ import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'htt
 import {getFirestore,doc,getDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
 const firebaseConfig={apiKey:'AIzaSyDCjz1dzLYV5ryq369aoN73jfBiEX7ZrI',authDomain:'malluefoot.firebaseapp.com',projectId:'malluefoot',storageBucket:'malluefoot.firebasestorage.app',messagingSenderId:'358978277501',appId:'1:358978277501:web:ca578bf0eabdaec7ede114'};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const ADMIN_UID='aYcQqH0N9GYyeFDK6CiWzpXYj0I2';
 const $=id=>document.getElementById(id);let parsed=[];
 const clean=v=>v===undefined||v===null||v===''||Number.isNaN(v)?null:(v instanceof Date?v.toISOString():typeof v==='number'&& !Number.isFinite(v)?null:v);
 function mapRow(raw){
@@ -58,8 +59,12 @@ function mapRow(raw){
  return {pid,d};
 }
 function setStatus(msg,cls=''){ $('status').textContent=msg;$('status').className='status '+cls}
-onAuthStateChanged(auth,user=>{$('loginCard').classList.toggle('hidden',!!user);$('workCard').classList.toggle('hidden',!user);if(user){$('loginStatus').textContent='Signed in: '+user.email}});
-$('loginBtn').onclick=async()=>{try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('loginStatus').textContent='';}catch(e){$('loginStatus').textContent=e.message;$('loginStatus').className='status bad'}};
+onAuthStateChanged(auth,async user=>{
+ if(user&&user.uid!==ADMIN_UID){await signOut(auth);$('loginCard').classList.remove('hidden');$('workCard').classList.add('hidden');$('loginStatus').textContent='Access denied: this Firebase account is not the MallueFoot admin.';$('loginStatus').className='status bad';return}
+ $('loginCard').classList.toggle('hidden',!!user);$('workCard').classList.toggle('hidden',!user);
+ if(user){$('loginStatus').textContent='Admin verified: '+user.email;$('loginStatus').className='status good'}
+});
+$('loginBtn').onclick=async()=>{try{const cred=await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error('Access denied: this Firebase account is not the MallueFoot admin.')}$('loginStatus').textContent='';}catch(e){$('loginStatus').textContent=e.message;$('loginStatus').className='status bad'}};
 $('logoutBtn').onclick=()=>signOut(auth);
 $('file').onchange=async e=>{
  const f=e.target.files?.[0];parsed=[];if(!f)return;
@@ -89,6 +94,7 @@ $('file').onchange=async e=>{
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('clearBtn').onclick=()=>{$('file').value='';$('preview').classList.add('hidden');parsed=[];setStatus('')};
 $('importBtn').onclick=async()=>{
+ if(auth.currentUser?.uid!==ADMIN_UID){setStatus('Import blocked: admin verification failed.','bad');return}
  const btn=$('importBtn');btn.disabled=true;
  try{
   const valid=parsed.filter(x=>x.d);let created=0,updated=0,items=[];
