@@ -383,6 +383,7 @@ var TOOLS = [
 
 /* ---------- Helpers ---------- */
 var $ = function(id){return document.getElementById(id)};
+function searchKey(value){return String(value==null?"":value).normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().trim()}
 var SIL = '<svg viewBox="0 0 100 120" aria-hidden="true"><circle cx="50" cy="30" r="20"/><path d="M10 120c0-34 18-54 40-54s40 20 40 54z"/></svg>';
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.k);toast.k=setTimeout(function(){t.classList.remove("show")},2200)}
@@ -443,10 +444,10 @@ function tick(){
 
 /* ---------- Search ---------- */
 function search(){
-  var v = $("q").value.trim().toLowerCase(), box = $("results");
+  var v = searchKey($("q").value), box = $("results");
   if(!v){box.classList.remove("show");return}
   var hits = DB.filter(function(p){
-    return (p.name+" "+p.club+" "+TYPES[p.type].n+" "+p.pos).toLowerCase().indexOf(v)>-1;
+    return searchKey(p.name+" "+p.club+" "+TYPES[p.type].n+" "+p.pos).indexOf(v)>-1;
   });
   box.innerHTML = hits.length ? hits.map(function(p){
     return '<button data-id="'+p.id+'"><b>'+esc(p.name)+'</b><span>'+p.pos+' · '+TYPES[p.type].n+'</span><small>'+p.ovr+'</small></button>';
@@ -509,8 +510,8 @@ function initDB(){
   renderDB();
 }
 function renderDB(){
-  var q=F.q.trim().toLowerCase(), s=F.sort.split("-");
-  var list=DB.filter(function(p){return (!q||p.name.toLowerCase().indexOf(q)>-1)&&(F.type==="all"||p.type===F.type)&&(F.pos==="all"||p.pos===F.pos)&&(F.club==="all"||p.club===F.club)&&(F.nat==="all"||p.nat===F.nat)});
+  var q=searchKey(F.q), s=F.sort.split("-");
+  var list=DB.filter(function(p){return (!q||searchKey(p.name).indexOf(q)>-1)&&(F.type==="all"||p.type===F.type)&&(F.pos==="all"||p.pos===F.pos)&&(F.club==="all"||p.club===F.club)&&(F.nat==="all"||p.nat===F.nat)});
   list.sort(function(a,b){var r=s[0]==="ovr"?a.ovr-b.ovr:a.name.localeCompare(b.name);if(s[1]==="d")r=-r;return r||a.name.localeCompare(b.name)});
   $("dbCount").textContent=list.length+" of "+DB.length+(DB.some(function(p){return p.demo})?" demo players":" players");
   $("dbGrid").innerHTML=list.length?list.map(card).join(""):'<div class="empty panel" style="grid-column:1/-1">No players match these filters. Change a filter or tap Reset filters.</div>';
@@ -750,7 +751,7 @@ function bResetLv(){BC.forEach(function(c){B.lv[c[0]]=0})}
 function bCan(c){var l=B.lv[c];return l<B.cap&&bBase(bPlayer())[c]+l<99&&bRem()>=stepCost(l)}
 function bEst(p){var s=0;BC.forEach(function(c){s+=bW(p,c[0])*B.lv[c[0]]});return p.ovr+Math.round(B.k*s)}
 function fillSel(){
-  var q=$('bQ').value.trim().toLowerCase();
+  var q=searchKey($('bQ').value);
   var l=DB.filter(function(p){return p.ovr!=null&&['sho','pas','dri','def','pac','phy'].every(function(k){return p[k]!=null})&&(!q||p.name.toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return b.ovr-a.ovr});
   $('bSel').innerHTML=l.map(function(p){return `<option value='${esc(p.id)}'>${esc(p.name)} \u00b7 ${p.pos} \u00b7 ${TYPES[p.type].n} \u00b7 ${p.ovr}</option>`}).join('')||`<option value=''>No match</option>`;
   if(B.id!=null)$('bSel').value=String(B.id);
@@ -873,7 +874,7 @@ function av(p,k){var v=p['a_'+k];if(v==null||v==='')return null;v=Number(v);retu
 function sv(p,k){var v=Number(p[k]);return isFinite(v)&&v>0?v:null}
 function cp(n){return DB.filter(function(x){return String(x.id)===String(C[n])})[0]}
 function cFill(n){
-  var k=n==='1'?'a':'b',q=$('cq'+n).value.trim().toLowerCase();
+  var k=n==='1'?'a':'b',q=searchKey($('cq'+n).value);
   var l=DB.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1||String(p.id)===String(C[k])}).sort(function(a,b){return b.ovr-a.ovr});
   $('cs'+n).innerHTML=l.map(function(p){return `<option value='${esc(p.id)}'>${esc(p.name)} \u00b7 ${p.pos} \u00b7 ${TYPES[p.type].n} \u00b7 ${p.ovr}</option>`}).join('')||`<option value=''>No match</option>`;
   if(C[k]!=null)$('cs'+n).value=String(C[k]);
