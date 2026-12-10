@@ -622,6 +622,19 @@ function setPub(c,id,v){
   var p=FB?MFB.patch(c,id,{published:v,updatedAt:Date.now()}):(find(c,id).published=v,sandboxSync(),Promise.resolve());
   return p.then(function(){toast(v?'Published. The public site is updated.':'Unpublished. Removed from the public site.')}).catch(function(e){toast(errMsg(e))});
 }
+function publishAllDrafts(c){
+  var drafts=ADMIN[c].filter(function(i){return !i.published});
+  if(!drafts.length){toast('There are no draft players to publish.');return}
+  if(!window.confirm('Publish all '+drafts.length+' draft players? They will become visible to everyone on the public site.'))return;
+  var now=Date.now(),items=drafts.map(function(i){return {id:i._id,data:{published:true,updatedAt:now},merge:true}});
+  if(!FB){drafts.forEach(function(i){i.published=true;i.updatedAt=now});sandboxSync();toast('Published '+drafts.length+' players.');return}
+  var chain=Promise.resolve();
+  for(var n=0;n<items.length;n+=400){
+    (function(chunk){chain=chain.then(function(){return MFB.bulk(c,chunk)})})(items.slice(n,n+400));
+  }
+  toast('Publishing '+drafts.length+' players…');
+  chain.then(function(){toast('Published '+drafts.length+' players. The public site is updating.')}).catch(function(e){toast(errMsg(e))});
+}
 function remove(c,id){
   var it=find(c,id),p;
   if(FB){
@@ -668,7 +681,8 @@ function renderAdmin(){
   }
   if(A.tab==='import'){el.innerHTML=head+top+impHtml();return}
   var items=ADMIN[A.tab].slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)});
-  el.innerHTML=head+top+`<button class='btn' data-a='add'>+ Add new</button><div style='margin-top:10px'>${items.map(function(i){return `<div class='row'><div><b>${esc(ttl(A.tab,i))}</b><small>${esc(meta(A.tab,i))}</small></div><span class='tag'>${i.published?'Published':'Draft'}</span><div class='acts'><button data-a='edit' data-id='${i._id}'>Edit</button><button data-a='pub' data-id='${i._id}'>${i.published?'Unpublish':'Publish'}</button><button class='danger' data-a='del' data-id='${i._id}'>${A.arm===i._id?'Tap again to delete':'Delete'}</button></div></div>`}).join('')||`<p class='note'>Nothing here yet. Tap Add new.</p>`}</div>`;
+  var bulk=A.tab==='players'?ADMIN.players.filter(function(i){return !i.published}).length:0;
+  el.innerHTML=head+top+`<button class='btn' data-a='add'>+ Add new</button>${bulk?`<button class='btn' style='margin:10px 0 0 8px' data-a='puball'>Publish all draft players (${bulk})</button><p class='note'>This publishes every draft player and makes them visible in the public database.</p>`:''}<div style='margin-top:10px'>${items.map(function(i){return `<div class='row'><div><b>${esc(ttl(A.tab,i))}</b><small>${esc(meta(A.tab,i))}</small></div><span class='tag'>${i.published?'Published':'Draft'}</span><div class='acts'><button data-a='edit' data-id='${i._id}'>Edit</button><button data-a='pub' data-id='${i._id}'>${i.published?'Unpublish':'Publish'}</button><button class='danger' data-a='del' data-id='${i._id}'>${A.arm===i._id?'Tap again to delete':'Delete'}</button></div></div>`}).join('')||`<p class='note'>Nothing here yet. Tap Add new.</p>`}</div>`;
 }
 function saveForm(){
   var c=A.tab,old=A.form.item,d={},file=null;
@@ -702,6 +716,7 @@ $('admin').addEventListener('click',function(e){
   else if(a==='edit')A.form={id:id,item:find(A.tab,id)||{}};
   else if(a==='cancel')A.form=null;
   else if(a==='pub'){setPub(A.tab,id,!find(A.tab,id).published);return}
+  else if(a==='puball'){publishAllDrafts('players');return}
   else if(a==='del'){if(A.arm!==id)A.arm=id;else{A.arm=null;remove(A.tab,id);return}}
   else if(a==='out'){if(FB)MFB.signOut();else A.user=null;A.form=null}
   else if(a==='itpl'){impTemplate();return}
