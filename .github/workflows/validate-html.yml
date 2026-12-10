@@ -1,0 +1,35 @@
+name: Validate MallueFoot HTML
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/forensic-lab-importer]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inline JavaScript syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          files = [pathlib.Path("index.html"), pathlib.Path("forensic-import.html")]
+          count = 0
+          for html in files:
+              text = html.read_text(encoding="utf-8")
+              for i, match in enumerate(re.finditer(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", text, re.I)):
+                  attrs, code = match.group(1), match.group(2)
+                  if re.search(r"\\bsrc\\s*=", attrs, re.I) or not code.strip():
+                      continue
+                  suffix = ".mjs" if re.search(r'type\\s*=\\s*["\\']module["\\']', attrs, re.I) else ".js"
+                  with tempfile.NamedTemporaryFile("w", suffix=suffix, encoding="utf-8", delete=False) as f:
+                      f.write(code)
+                      path = f.name
+                  subprocess.run(["node", "--check", path], check=True)
+                  count += 1
+          print(f"Syntax OK: {count} inline script block(s)")
+          PY
