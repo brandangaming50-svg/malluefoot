@@ -21,6 +21,8 @@
 <div class="row" style="justify-content:space-between"><h2>Import Excel file</h2><button class="secondary" id="logoutBtn">Sign out</button></div>
 <p class="warn">This importer uses PID as the permanent document ID. Re-importing the same PID updates that card instead of creating a duplicate. Existing publication status is preserved. No overall rating is invented; the original 69 source columns are saved.</p>
 <div class="field"><label for="file">Choose .xlsx file</label><input id="file" type="file" accept=".xlsx,.xls"></div>
+<div class="row" style="margin-top:12px"><button id="previewBtn" disabled>Preview file</button></div>
+<p class="small">After selecting the Excel file, tap Preview file to check the player rows before importing.</p>
 <label class="check"><input id="publishNew" type="checkbox"> Publish newly imported cards immediately</label>
 <div id="preview" class="hidden">
 <div class="stats"><div><strong id="total">0</strong><span>Rows read</span></div><div><strong id="valid">0</strong><span>Valid PIDs</span></div><div><strong id="invalid">0</strong><span>Invalid rows</span></div></div>
@@ -66,8 +68,11 @@ onAuthStateChanged(auth,async user=>{
 });
 $('loginBtn').onclick=async()=>{try{const cred=await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);if(cred.user.uid!==ADMIN_UID){await signOut(auth);throw new Error('Access denied: this Firebase account is not the MallueFoot admin.')}$('loginStatus').textContent='';}catch(e){$('loginStatus').textContent=e.message;$('loginStatus').className='status bad'}};
 $('logoutBtn').onclick=()=>signOut(auth);
-$('file').onchange=async e=>{
- const f=e.target.files?.[0];parsed=[];if(!f)return;
+$('file').onchange=e=>{
+ const f=e.target.files?.[0];parsed=[];$('preview').classList.add('hidden');$('previewBtn').disabled=!f;setStatus(f?'File selected. Tap Preview file to inspect it.':'');
+};
+$('previewBtn').onclick=async()=>{
+ const f=$('file').files?.[0];parsed=[];if(!f)return;
  if(!/\.xlsx?$/i.test(f.name)){setStatus('Please choose an Excel .xlsx or .xls file.','bad');return}
  try{
   const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:'array',cellDates:true});
