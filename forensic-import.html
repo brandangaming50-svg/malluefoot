@@ -45,7 +45,7 @@ function mapRow(raw){
  const pid=String(raw.PID??'').trim();if(!/^\d+$/.test(pid))return {pid,name:String(raw.Name||'').trim(),error:'Missing or invalid PID'};
  const src={};Object.keys(raw).forEach(k=>{src[k]=clean(raw[k])});
  const card=String(raw.CardType||'').trim();
- const types={'Epic':'epic','Big Time':'bt','Show Time':'st','POTW':'potw','Player of the Week':'potw','Featured':'feat','Highlight':'highlight','Standard':'std'};
+ const types={'Epic':'epic','Big Time':'bt','Show Time':'st','POTW':'potw','Player of the Week':'potw','POTM':'potm','Player of the Month':'potm','Featured':'feat','Highlight':'highlight','Standard':'std'};
  const pos=String(raw.Position||'').trim().toUpperCase();
  const foot=String(raw.Foot||'').toLowerCase()==='left'?'L':String(raw.Foot||'').toLowerCase()==='right'?'R':'';
  const skills=String(raw.Skills||'').split('|').map(x=>x.trim()).filter(Boolean);

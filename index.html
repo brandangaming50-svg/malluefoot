@@ -14,7 +14,7 @@
 :root{
   --black:#05070d;--navy:#0a1226;--navy2:#111d3a;--line:#1f2d52;
   --gold:#d4af37;--gold2:#f3d77a;--text:#e8ecf6;--mute:#8d9ab8;
-  --epic:#9b5cff;--bt:#d4af37;--st:#2f8bff;--potw:#cfd8e6;--feat:#27c28a;--std:#b08d6a;--highlight:#ff5d8f;
+  --epic:#9b5cff;--bt:#d4af37;--st:#2f8bff;--potw:#cfd8e6;--potm:#f0a5d0;--feat:#27c28a;--std:#b08d6a;--highlight:#ff5d8f;
   --display:"Barlow Condensed","Arial Narrow",Impact,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   color-scheme:dark;
@@ -78,7 +78,7 @@ nav a:hover,nav a.on{color:var(--gold2);background:var(--navy)}
   background:linear-gradient(160deg,color-mix(in srgb,var(--c) 38%,#0a1226),#070b16 70%);
   border:2px solid var(--c);box-shadow:0 0 0 1px #000,0 14px 34px color-mix(in srgb,var(--c) 22%,transparent);display:flex;flex-direction:column;cursor:pointer;text-align:left;transition:transform .2s}
 .pc:hover{transform:translateY(-4px)}
-.pc.epic{--c:var(--epic)}.pc.bt{--c:var(--bt)}.pc.st{--c:var(--st)}.pc.potw{--c:var(--potw)}.pc.feat{--c:var(--feat)}.pc.std{--c:var(--std)}.pc.highlight{--c:var(--highlight)}
+.pc.epic{--c:var(--epic)}.pc.bt{--c:var(--bt)}.pc.st{--c:var(--st)}.pc.potw{--c:var(--potw)}.pc.potm{--c:var(--potm)}.pc.feat{--c:var(--feat)}.pc.std{--c:var(--std)}.pc.highlight{--c:var(--highlight)}
 .pc .top{display:flex;justify-content:space-between;font-family:var(--display)}
 .pc .ovr{font-size:38px;font-weight:800;line-height:.9}
 .pc .pos{font-size:15px;font-weight:600;color:var(--c)}
@@ -320,6 +320,7 @@ var TYPES = {
   bt:{n:"Big Time",c:"bt",d:"High-rated headline cards"},
   st:{n:"Show Time",c:"st",d:"Cards tied to recent form"},
   potw:{n:"POTW",c:"potw",d:"Player of the Week"},
+  potm:{n:"POTM",c:"potm",d:"Player of the Month"},
   feat:{n:"Featured",c:"feat",d:"Event and campaign cards"},
   highlight:{n:"Highlight",c:"highlight",d:"Highlight cards"},
   std:{n:"Standard",c:"std",d:"Regular base cards"}
