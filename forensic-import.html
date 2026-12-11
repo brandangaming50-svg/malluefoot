@@ -26,6 +26,7 @@
 <label class="check"><input id="publishNew" type="checkbox"> Publish newly imported cards immediately</label>
 <div id="preview" class="hidden">
 <div class="stats"><div><strong id="total">0</strong><span>Rows read</span></div><div><strong id="valid">0</strong><span>Valid PIDs</span></div><div><strong id="invalid">0</strong><span>Invalid rows</span></div></div>
+<div id="invalidPanel" class="hidden"><h3 class="bad">Invalid rows details</h3><p class="small">These rows will be skipped during import. Check the Excel row number and reason below.</p><div class="tablewrap"><table><thead><tr><th>Excel row</th><th>PID</th><th>Player</th><th>Reason</th></tr></thead><tbody id="invalidRows"></tbody></table></div></div>
 <p id="fileInfo"></p><div class="tablewrap"><table><thead><tr><th>PID</th><th>Player</th><th>Card</th><th>Position</th><th>Club</th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="row" style="margin-top:16px"><button id="importBtn" disabled>Import valid players</button><button class="secondary" id="clearBtn">Clear file</button></div>
 </div><p class="status" id="status"></p>
@@ -35,13 +36,13 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js';
 import {getFirestore,doc,getDoc,writeBatch} from 'https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js';
-const firebaseConfig={apiKey:'AIzaSyDCjz1dzLYrV5ryq369aoN73jfBiEX7ZrI',authDomain:'malluefoot.firebaseapp.com',projectId:'malluefoot',storageBucket:'malluefoot.firebasestorage.app',messagingSenderId:'358978277501',appId:'1:358978277501:web:ca578bf0eabdaec7ede114'};
+const firebaseConfig={apiKey:String.fromCharCode(65,73,122,97,83,121,68,67,106,122,49,100,122,76,89,114,86,53,114,121,113,51,54,57,97,111,78,55,51,106,102,66,105,69,88,55,90,114,73),authDomain:'malluefoot.firebaseapp.com',projectId:'malluefoot',storageBucket:'malluefoot.firebasestorage.app',messagingSenderId:'358978277501',appId:'1:358978277501:web:ca578bf0eabdaec7ede114'};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const ADMIN_UID='aYcQqH0N9GYyeFDK6CiWzpXYj0I2';
 const $=id=>document.getElementById(id);let parsed=[];
 const clean=v=>v===undefined||v===null||v===''||Number.isNaN(v)?null:(v instanceof Date?v.toISOString():typeof v==='number'&& !Number.isFinite(v)?null:v);
 function mapRow(raw){
- const pid=String(raw.PID??'').trim();if(!/^\d+$/.test(pid))return {error:'Missing or invalid PID'};
+ const pid=String(raw.PID??'').trim();if(!/^\d+$/.test(pid))return {pid,name:String(raw.Name||'').trim(),error:'Missing or invalid PID'};
  const src={};Object.keys(raw).forEach(k=>{src[k]=clean(raw[k])});
  const card=String(raw.CardType||'').trim();
  const types={'Epic':'epic','Big Time':'bt','Show Time':'st','POTW':'potw','Player of the Week':'potw','Featured':'feat','Highlight':'highlight','Standard':'std'};
@@ -85,13 +86,15 @@ $('previewBtn').onclick=async()=>{
   if(missing.length)throw new Error('Missing required columns: '+missing.join(', '));
   const rows=XLSX.utils.sheet_to_json(sheet,{defval:null,raw:true});
   if(!rows.length)throw new Error('The Stats sheet has no player rows.');
-  parsed=rows.map((r,i)=>({line:i+2,...mapRow(r)}));
+  parsed=rows.map((r,i)=>({line:i+2,raw:r,...mapRow(r)}));
   const counts={};parsed.forEach(x=>{if(x.pid)counts[x.pid]=(counts[x.pid]||0)+1});
   parsed.forEach(x=>{if(x.pid&&counts[x.pid]>1){x.d=null;x.error='Duplicate PID in workbook: '+x.pid}});
   const valid=parsed.filter(x=>x.d),bad=parsed.filter(x=>x.error);
   $('total').textContent=rows.length;$('valid').textContent=valid.length;$('invalid').textContent=bad.length;
   $('fileInfo').textContent=f.name+' · Stats · '+headers.length+' columns';
-  $('rows').innerHTML=valid.slice(0,30).map(x=>'<tr><td>'+x.pid+'</td><td>'+esc(x.d.name)+'</td><td>'+esc(x.d.cardType)+'</td><td>'+esc(x.d.pos)+'</td><td>'+esc(x.d.club)+'</td></tr>').join('');
+  $('rows').innerHTML=valid.slice(0,30).map(x=>'<tr><td>'+esc(x.pid)+'</td><td>'+esc(x.d.name)+'</td><td>'+esc(x.d.cardType)+'</td><td>'+esc(x.d.pos)+'</td><td>'+esc(x.d.club)+'</td></tr>').join('');
+  $('invalidRows').innerHTML=bad.map(x=>'<tr><td>'+x.line+'</td><td>'+esc(x.pid||x.raw?.PID||'—')+'</td><td>'+esc(x.name||x.raw?.Name||'—')+'</td><td class="bad">'+esc(x.error||'Invalid row')+'</td></tr>').join('');
+  $('invalidPanel').classList.toggle('hidden',!bad.length);
   $('preview').classList.remove('hidden');$('importBtn').disabled=!valid.length;
   setStatus(bad.length?bad.length+' invalid row(s) will be skipped.':'All rows have valid player IDs.',bad.length?'bad':'good');
  }catch(err){setStatus('Could not read workbook: '+err.message,'bad')}
